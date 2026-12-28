@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin portofolio</title>
+  <link rel="icon" href="/assets/favicon.png">
+  <link rel="stylesheet" href="/admin/style.css">
+</head>
+<body>
+  <header>
+    <strong>Admin portofolio</strong>
+    <span id="status" role="status"></span>
+    <a id="view" href="/" target="site">Lihat hasil</a>
+    <button id="save" type="button">Simpan</button>
+    <button id="publish" type="button" class="primary">Terbitkan</button>
+  </header>
+  <nav id="nav" aria-label="Bagian"></nav>
+  <main id="main" tabindex="-1"><p>Memuat...</p></main>
+  <datalist id="addresses"></datalist>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-text"></p>
+    <details id="dialog-details" hidden><summary>Detail teknis</summary><pre id="log"></pre></details>
+    <div class="row"><button id="dialog-close" type="button">Batal</button><button id="dialog-go" type="button" class="primary">Terbitkan sekarang</button></div>
+  </dialog>
+  <script type="module" src="/admin/app.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,748 @@
+{
+  "site": {
+    "name": "Gabriella Clairine",
+    "base": "https://gabriella-clairine.vercel.app",
+    "email": "gabriellaaclairine@gmail.com",
+    "mark": "GC.",
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/gabriellaclairine"
+      },
+      {
+        "label": "LinkedIn",
+        "href": "https://www.linkedin.com/in/gabriellaclairine"
+      },
+      {
+        "label": "Tableau Public",
+        "href": "https://public.tableau.com/app/profile/gabriella.clairine/vizzes"
+      }
+    ],
+    "emailLabel": "Email me",
+    "cv": "",
+    "cvLabel": "Download CV",
+    "cvChecked": false,
+    "tagline": "Data science, Jakarta. Open to full-time roles, on site or remote.",
+    "footNote": "Set in Host Grotesk (SIL OFL). Built with React and Motion.",
+    "jobTitle": "Data Science Student and Data Scientist Intern",
+    "school": "Bina Nusantara University",
+    "accent": "#1f5bff",
+    "icon": "",
+    "shareImage": ""
+  },
+  "projects": [
+    {
+      "title": "Sign language recognition",
+      "blurb": "Video or webcam to SIBI word. Team thesis.",
+      "line": "ml",
+      "tags": [
+        "Transformer",
+        "MediaPipe"
+      ],
+      "label": "Case study",
+      "link": "",
+      "mapTitle": "Sign language",
+      "hidden": false,
+      "featured": true,
+      "metric": [
+        "81.8%",
+        "F1 score"
+      ],
+      "art": "sign",
+      "image": "",
+      "case": {
+        "slug": "sign-language",
+        "title": "SIBI sign language recognition",
+        "lead": "Our undergraduate thesis, built by a team of three and still in progress: an app that recognizes 17 Indonesian Sign Language (SIBI) words on sexual and reproductive health from a video or webcam.",
+        "tags": [
+          "Python",
+          "TensorFlow",
+          "Transformer",
+          "MediaPipe",
+          "Streamlit"
+        ],
+        "actions": [
+          {
+            "label": "App code on GitHub",
+            "href": "https://github.com/lilianadj05/new-kamus-sibi-app"
+          }
+        ],
+        "tiles": [
+          [
+            "81.8%",
+            "mean F1 score"
+          ],
+          [
+            "81.9%",
+            "accuracy"
+          ],
+          [
+            "17",
+            "words"
+          ],
+          [
+            "3",
+            "people in the team"
+          ]
+        ],
+        "note": "Both scores come from 5-fold cross-validation with 3 seeds, tested on signers the model was not trained on.",
+        "steps": [
+          [
+            "Video",
+            "Upload a video or record one sign with the webcam."
+          ],
+          [
+            "Hand tracking",
+            "MediaPipe Hands finds 21 points on each hand. Only x and y are kept, 84 numbers per frame."
+          ],
+          [
+            "One sign",
+            "Idle parts are trimmed and the clip is resampled to 30 frames."
+          ],
+          [
+            "Transformer",
+            "A one-block Transformer encoder scores the 17 words."
+          ],
+          [
+            "Word on screen",
+            "The app shows the predicted word."
+          ]
+        ],
+        "stepsNote": "Simplified overview of the final thesis app, not a screenshot.",
+        "decisions": [
+          "My part included the input experiments: MediaPipe Holistic against Hands, 2D against 3D coordinates, and the number of frames per clip.",
+          "The final model uses MediaPipe Hands, 2D coordinates and 30 frames."
+        ],
+        "seoTitle": "SIBI Sign Language Recognition | Gabriella Clairine",
+        "seoDescription": "Team undergraduate thesis: recognizing 17 SIBI signs from video with MediaPipe Hands and a Transformer. F1 81.8%, accuracy 81.9%.",
+        "sections": [],
+        "aliases": []
+      },
+      "color": "#8fc4ff"
+    },
+    {
+      "title": "Customer feedback NLP at BCA",
+      "blurb": "Daily bank feedback sorted and reported automatically.",
+      "line": "nlp",
+      "tags": [
+        "NLP",
+        "Banking"
+      ],
+      "label": "Case study",
+      "link": "",
+      "mapTitle": "BCA feedback NLP",
+      "hidden": false,
+      "featured": true,
+      "metric": [
+        "0.89",
+        "macro F1"
+      ],
+      "art": "bca",
+      "image": "",
+      "case": {
+        "slug": "bca-feedback-nlp",
+        "title": "Customer feedback NLP at BCA",
+        "lead": "My data scientist internship at PT Bank Central Asia Tbk. Daily customer feedback is sorted by product category, reported automatically and presented in an executive dashboard mockup.",
+        "tags": [
+          "NLP",
+          "Classification",
+          "Automation",
+          "Dashboard"
+        ],
+        "actions": [],
+        "tiles": [
+          [
+            "300x",
+            "more data processed"
+          ],
+          [
+            "0.89",
+            "macro F1"
+          ],
+          [
+            "Daily",
+            "feedback classified"
+          ],
+          [
+            "Exec",
+            "dashboard mockup"
+          ]
+        ],
+        "note": "Predictions checked against manually labeled samples. February 2026 to present.",
+        "steps": [
+          [
+            "Daily feedback",
+            "Customer comments arrive as text every day."
+          ],
+          [
+            "Classify",
+            "An ensemble of two IndoBERT models (base and uncased) assigns each comment a product category."
+          ],
+          [
+            "Check",
+            "Predictions are compared with manually labeled samples."
+          ],
+          [
+            "Report",
+            "The insight report is built automatically."
+          ],
+          [
+            "Dashboard",
+            "A dashboard mockup shows executives sentiment and emerging issues on one page."
+          ]
+        ],
+        "stepsNote": "Simplified overview from my CV. This is internal bank work, so no code, data or screenshots are public.",
+        "decisions": [],
+        "seoTitle": "Customer Feedback NLP at BCA | Gabriella Clairine",
+        "seoDescription": "Data scientist internship at BCA: automated customer-insight reporting (now processing 300x more data), IndoBERT-ensemble classification of daily customer feedback (macro F1 0.89) and an executive sentiment dashboard mockup.",
+        "sections": [],
+        "aliases": []
+      },
+      "color": "#ffd24a"
+    },
+    {
+      "title": "Indonesian news summarization",
+      "blurb": "IEEE conference paper and a 1,000-article dataset.",
+      "line": "nlp",
+      "tags": [
+        "NLP",
+        "Research"
+      ],
+      "label": "Paper and dataset",
+      "link": "/research",
+      "mapTitle": "News summarization",
+      "hidden": false,
+      "featured": true,
+      "metric": [
+        "IEEE",
+        "conference paper"
+      ],
+      "art": "news",
+      "image": "",
+      "color": "#ff9b7a"
+    },
+    {
+      "title": "Indonesian news assistant",
+      "blurb": "Answers questions from 1,000 articles, with sources.",
+      "line": "nlp",
+      "tags": [
+        "RAG",
+        "LangGraph"
+      ],
+      "label": "Try the demo",
+      "link": "https://gabriella-news-rag.streamlit.app",
+      "mapTitle": "News assistant",
+      "hidden": false,
+      "featured": true,
+      "metric": [
+        "87%",
+        "right article first"
+      ],
+      "art": "rag",
+      "image": "",
+      "color": "#7fdba0"
+    },
+    {
+      "title": "Netflix content dashboard",
+      "blurb": "6,200+ titles with filters, maps and trends.",
+      "line": "analysis",
+      "tags": [
+        "Tableau",
+        "Dashboard"
+      ],
+      "label": "Open dashboard",
+      "link": "https://public.tableau.com/app/profile/gabriella.clairine/vizzes",
+      "mapTitle": "Netflix dashboard",
+      "hidden": false,
+      "featured": false,
+      "metric": [
+        "",
+        ""
+      ],
+      "art": "",
+      "image": "",
+      "color": ""
+    },
+    {
+      "title": "Customer segmentation",
+      "blurb": "K-Means found 3 segments in 2,200+ records.",
+      "line": "analysis",
+      "tags": [
+        "Clustering",
+        "Python"
+      ],
+      "label": "GitHub",
+      "link": "https://github.com/gabriellaclairine/customer-segmentation-modeling",
+      "mapTitle": "Customer segmentation",
+      "hidden": false,
+      "featured": false,
+      "metric": [
+        "",
+        ""
+      ],
+      "art": "",
+      "image": "",
+      "color": ""
+    },
+    {
+      "title": "Loan approval prediction",
+      "blurb": "XGBoost, tuned, served in a Streamlit app.",
+      "line": "ml",
+      "tags": [
+        "XGBoost",
+        "Streamlit"
+      ],
+      "label": "GitHub",
+      "link": "https://github.com/gabriellaclairine/loan-approval-prediction",
+      "mapTitle": "Loan approval",
+      "hidden": false,
+      "featured": false,
+      "metric": [
+        "",
+        ""
+      ],
+      "art": "",
+      "image": "",
+      "color": ""
+    },
+    {
+      "title": "Obesity level prediction",
+      "blurb": "A 7-class model behind FastAPI with a Streamlit form.",
+      "line": "ml",
+      "tags": [
+        "FastAPI",
+        "Streamlit"
+      ],
+      "label": "GitHub",
+      "link": "https://github.com/gabriellaclairine/obesity-level-prediction",
+      "mapTitle": "Obesity prediction",
+      "hidden": false,
+      "featured": false,
+      "metric": [
+        "",
+        ""
+      ],
+      "art": "",
+      "image": "",
+      "color": ""
+    },
+    {
+      "title": "Video game recommender",
+      "blurb": "Content-based picks using cosine similarity.",
+      "line": "ml",
+      "tags": [
+        "Recommender"
+      ],
+      "label": "GitHub",
+      "link": "https://github.com/gabriellaclairine/video-game-recommendation-system",
+      "mapTitle": "Game recommender",
+      "hidden": false,
+      "featured": false,
+      "metric": [
+        "",
+        ""
+      ],
+      "art": "",
+      "image": "",
+      "color": ""
+    },
+    {
+      "title": "Air temperature forecasting",
+      "blurb": "Neural networks on seasonal and trend structure.",
+      "line": "ml",
+      "tags": [
+        "Deep learning",
+        "Time series"
+      ],
+      "label": "GitHub",
+      "link": "https://github.com/gabriellaclairine/air-temperature-forecasting-dl",
+      "mapTitle": "Temperature forecast",
+      "hidden": false,
+      "featured": false,
+      "metric": [
+        "",
+        ""
+      ],
+      "art": "",
+      "image": "",
+      "color": ""
+    },
+    {
+      "title": "Stroke risk, Bayesian",
+      "blurb": "Bayesian logistic regression on medical factors.",
+      "line": "analysis",
+      "tags": [
+        "Bayesian",
+        "Statistics"
+      ],
+      "label": "GitHub",
+      "link": "https://github.com/gabriellaclairine/bayesian-stroke-risk-prediction",
+      "mapTitle": "Stroke risk, Bayesian",
+      "hidden": false,
+      "featured": false,
+      "metric": [
+        "",
+        ""
+      ],
+      "art": "",
+      "image": "",
+      "color": ""
+    }
+  ],
+  "home": {
+    "headline": "Hi, I'm Gaby. I turn messy data into decisions people act on.",
+    "notes": [
+      "Data Scientist Intern at BCA",
+      "GPA 3.96 at BINUS",
+      "IEEE conference paper, 2026",
+      "Runner-up, National Datathon 2025",
+      "Python, SQL and Indonesian NLP",
+      "PKM-KC 2025 grant awardee"
+    ],
+    "lead": "I'm Gabriella Clairine, a data scientist intern at BCA and a data science undergraduate at BINUS University.",
+    "facts": [
+      "Open to full-time roles from Feb 2027",
+      "Jakarta, Indonesia",
+      "On-site, hybrid or remote"
+    ],
+    "record": [
+      {
+        "value": "300x",
+        "measure": "More data in reporting",
+        "text": "Automated customer-insight reporting at BCA now processes 300x more data.",
+        "linkLabel": "BCA case",
+        "link": "/projects/bca-feedback-nlp"
+      },
+      {
+        "value": "0.89",
+        "measure": "Macro F1",
+        "text": "NLP classifier for daily customer feedback, checked against labeled samples.",
+        "linkLabel": "",
+        "link": ""
+      },
+      {
+        "value": "81.8%",
+        "measure": "F1 score",
+        "text": "SIBI sign language thesis by a team of three. Accuracy 81.9%.",
+        "linkLabel": "Case study",
+        "link": "/projects/sign-language"
+      },
+      {
+        "value": "3.96 / 4",
+        "measure": "GPA",
+        "text": "BINUS University, Dean's List.",
+        "linkLabel": "",
+        "link": ""
+      }
+    ],
+    "projectsLabel": "View projects",
+    "sections": [
+      {
+        "id": "featured",
+        "show": true
+      },
+      {
+        "id": "map",
+        "show": true
+      },
+      {
+        "id": "record",
+        "show": true
+      },
+      {
+        "id": "path",
+        "show": true
+      },
+      {
+        "id": "cta",
+        "show": true
+      }
+    ],
+    "mapTitle": "Things I have built",
+    "mapLead": "Pick one to open it. On a computer you can also drag them around.",
+    "featuredTitle": "Featured projects",
+    "allLabel": "All {count} projects",
+    "recordTitle": "Results so far",
+    "recordColumns": [
+      "Result",
+      "Measure",
+      "Where it comes from"
+    ],
+    "pathTitle": "Where I have worked",
+    "pathLink": "Full experience",
+    "honorsTitle": "Recognition",
+    "ctaTitle": "Hiring for a data role? Say hi."
+  },
+  "experience": {
+    "title": "Experience",
+    "honorsTitle": "Honors and publication",
+    "lead": "Two roles in data and systems, plus three years of student leadership.",
+    "items": [
+      {
+        "when": "Feb 2026 to present",
+        "role": "Data Scientist Intern",
+        "org": "PT Bank Central Asia Tbk (BCA), Jakarta",
+        "points": [
+          "Automated the manual customer-insight reporting pipeline; it now processes 300x more data, so insights arrive faster.",
+          "Built an ensemble of two IndoBERT models (base and uncased) that classifies daily customer feedback by product category (macro F1 0.89), checked against manually labeled samples.",
+          "Designed an HTML dashboard mockup so executives can track customer sentiment as it changes."
+        ],
+        "link": "/projects/bca-feedback-nlp"
+      },
+      {
+        "when": "Mar 2025 to Jan 2026",
+        "role": "Associate System Analyst",
+        "org": "Bina Nusantara IT Division, Jakarta",
+        "points": [
+          "Tested the BINUS staff training portal and wrote user manuals for non-technical staff.",
+          "Gathered and documented stakeholder requirements for platform improvements.",
+          "Restructured raw data into aggregated SQL tables so dashboards load faster."
+        ],
+        "link": ""
+      },
+      {
+        "when": "2024 to 2026",
+        "role": "Student leadership",
+        "org": "BINUS University",
+        "points": [
+          "Scholarship Mentor, Sept 2024 to Jan 2026: mentored 15+ students over three semesters on studies and study strategy.",
+          "PR Coordinator, Keluarga Mahasiswa Katolik, Jan 2025 to Jan 2026: managed outside partnerships and communication.",
+          "Vice Coordinator, Competition Division, TechFest 2024 (HIMTI), Mar to Jul 2024: led a team of 10 across all competitions."
+        ],
+        "link": ""
+      }
+    ]
+  },
+  "honors": [
+    [
+      "IEEE IES 2026",
+      "Conference paper on summarizing Indonesian news"
+    ],
+    [
+      "PKM-KC 2025",
+      "Grant awardee, Ministry of Education, Culture, Research, and Technology"
+    ],
+    [
+      "National Datathon 2025",
+      "Runner-up, UI RISTEK"
+    ],
+    [
+      "Dean's List",
+      "BINUS University, GPA 3.96 / 4.00"
+    ]
+  ],
+  "skills": [
+    {
+      "name": "Data and ML",
+      "items": [
+        "Python",
+        "R",
+        "SQL",
+        "Machine learning",
+        "Deep learning (TensorFlow)",
+        "NLP",
+        "Prompt engineering"
+      ]
+    },
+    {
+      "name": "Delivery",
+      "items": [
+        "FastAPI",
+        "Streamlit",
+        "HTML dashboards"
+      ]
+    },
+    {
+      "name": "Reporting",
+      "items": [
+        "Tableau",
+        "Excel",
+        "Google Sheets",
+        "Figma"
+      ]
+    },
+    {
+      "name": "Languages",
+      "items": [
+        "Indonesian (native)",
+        "English (proficient)"
+      ]
+    }
+  ],
+  "research": {
+    "title": "Summarizing Indonesian news by entity and topic",
+    "lead": "A published study on summaries that keep the right people and the right angle, with the hand-annotated dataset behind it.",
+    "tags": [
+      "IEEE IES 2026",
+      "NLP",
+      "Summarization",
+      "Indonesian"
+    ],
+    "citation": "Clairine, G., Widjaja, G., et al. (2026). Entity and Aspect-Aware Summarization of Indonesian News with Trade-off Analysis. 2026 International Electronics Symposium (IES), pp. 999–1004.",
+    "doi": "https://doi.org/10.1109/IES71033.2026.11702588",
+    "dataset": "https://github.com/gabriellaclairine/indonesian-news-summarization-dataset",
+    "tiles": [
+      [
+        "IEEE",
+        "IES 2026 conference paper"
+      ],
+      [
+        "1,000",
+        "articles, hand-annotated"
+      ],
+      [
+        "5 + 5",
+        "stakeholder groups and topics"
+      ],
+      [
+        "42",
+        "words per summary"
+      ]
+    ],
+    "steps": [
+      [
+        "Article",
+        "A news story from Detik.com, about 389 words."
+      ],
+      [
+        "Entities and aspect",
+        "Who is involved, in 5 stakeholder groups, and which of 5 topics the story is about."
+      ],
+      [
+        "Guided summary",
+        "An abstractive summarizer is guided by the chosen entity group and aspect."
+      ],
+      [
+        "Reference summary",
+        "A hand-written summary of about 42 words to judge it against."
+      ],
+      [
+        "Trade-offs",
+        "The analysis weighs what guidance gains and what it costs."
+      ]
+    ],
+    "stepsNote": "Diagram summarizes the paper title and dataset documentation. See the paper for methods and results.",
+    "columns": [
+      [
+        "judul",
+        "Article title."
+      ],
+      [
+        "isi_berita",
+        "Raw article text, the model input."
+      ],
+      [
+        "summary",
+        "Hand-written abstractive reference summary."
+      ],
+      [
+        "aspek_target",
+        "Topic category such as economy, law or politics."
+      ],
+      [
+        "entity",
+        "Extracted stakeholders as JSON, grouped into the 5 categories."
+      ]
+    ],
+    "doiLabel": "Read the paper",
+    "datasetLabel": "Dataset on GitHub",
+    "columnsTitle": "What the dataset holds"
+  },
+  "about": {
+    "title": "About",
+    "educationTitle": "Education",
+    "skillsTitle": "Skills",
+    "lead": "I study data science at BINUS University in Jakarta and work as a data scientist intern at BCA. My work covers analysis and dashboards, machine learning models, and Indonesian-language NLP.",
+    "portrait": "/assets/portrait.jpg",
+    "education": "B.Sc. in Data Science, School of Computer Science, Bina Nusantara University, Jakarta. July 2023 to August 2027 (expected). GPA 3.96 / 4.00, Dean's List."
+  },
+  "contact": {
+    "title": "Contact",
+    "lead": "I am open to full-time roles in data analysis, data science and NLP, in Jakarta or remote, from February 2027. Tell me the role and the problem."
+  },
+  "seo": {
+    "home": {
+      "title": "Gabriella Clairine | Data Scientist and Analyst: NLP, ML, Dashboards",
+      "description": "Data science undergraduate at BINUS (GPA 3.96) and data scientist intern at BCA. Analysis, machine learning and Indonesian NLP. IEEE conference paper. Open to full-time roles in Jakarta or remote."
+    },
+    "projects": {
+      "title": "Projects | Gabriella Clairine: {count} Data Science, ML and NLP Projects",
+      "description": "{count} projects across analysis, machine learning and NLP: sign language recognition, an Indonesian news question-answering assistant, news summarization, bank feedback NLP, dashboards, forecasting and more."
+    },
+    "research": {
+      "title": "Research: Entity and Aspect-Aware Summarization of Indonesian News | Gabriella Clairine",
+      "description": "IEEE paper (IES 2026) on entity and aspect-aware abstractive summarization of Indonesian news, with a 1,000-article hand-annotated dataset."
+    },
+    "experience": {
+      "title": "Experience | Gabriella Clairine: BCA Data Scientist Intern, BINUS IT",
+      "description": "Data scientist intern at PT Bank Central Asia (BCA), associate system analyst at Bina Nusantara IT Division, scholarship mentor and student leader. Awards and publication."
+    },
+    "about": {
+      "title": "About | Gabriella Clairine: Data Science at BINUS University",
+      "description": "Data science undergraduate at BINUS University, GPA 3.96. Skills: Python, R, SQL, machine learning, deep learning, NLP, FastAPI, Streamlit, Tableau. Indonesian and English."
+    },
+    "contact": {
+      "title": "Contact | Gabriella Clairine",
+      "description": "Contact Gabriella Clairine about full-time data analyst, data scientist or NLP roles in Jakarta or remote. Email, LinkedIn, GitHub and Tableau Public."
+    }
+  },
+  "menu": [
+    [
+      "Home",
+      "/"
+    ],
+    [
+      "Projects",
+      "/projects"
+    ],
+    [
+      "Research",
+      "/research"
+    ],
+    [
+      "Experience",
+      "/experience"
+    ],
+    [
+      "About",
+      "/about"
+    ],
+    [
+      "Contact",
+      "/contact"
+    ]
+  ],
+  "lines": {
+    "analysis": {
+      "short": "Analysis",
+      "color": "#7fdba0"
+    },
+    "ml": {
+      "short": "Machine learning",
+      "color": "#8fc4ff"
+    },
+    "nlp": {
+      "short": "NLP",
+      "color": "#ffd24a"
+    }
+  },
+  "projectsPage": {
+    "title": "Projects",
+    "lead": "The ones I would show first, then everything else.",
+    "moreTitle": "More projects",
+    "reposLabel": "All repositories on GitHub",
+    "reposLink": "https://github.com/gabriellaclairine?tab=repositories"
+  },
+  "labels": {
+    "how": "How it works",
+    "decisions": "Decisions worth knowing",
+    "readCase": "Read the case study",
+    "readMore": "Read more",
+    "allProjects": "All projects",
+    "prev": "Previous",
+    "next": "Next",
+    "filterAll": "All",
+    "shown": "shown"
+  },
+  "pages": []
+}

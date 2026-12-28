@@ -1,0 +1,76 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/work.html",
+      "destination": "/projects",
+      "permanent": true
+    },
+    {
+      "source": "/projects.html",
+      "destination": "/projects",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard.html",
+      "destination": "/projects",
+      "permanent": true
+    },
+    {
+      "source": "/sign-language.html",
+      "destination": "/projects/sign-language",
+      "permanent": true
+    },
+    {
+      "source": "/bca-feedback-nlp.html",
+      "destination": "/projects/bca-feedback-nlp",
+      "permanent": true
+    },
+    {
+      "source": "/research.html",
+      "destination": "/research",
+      "permanent": true
+    },
+    {
+      "source": "/experience.html",
+      "destination": "/experience",
+      "permanent": true
+    },
+    {
+      "source": "/about.html",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/contact.html",
+      "destination": "/contact",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/work",
+      "destination": "/projects",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/projects",
+      "permanent": true
+    },
+    {
+      "source": "/sign-language",
+      "destination": "/projects/sign-language",
+      "permanent": true
+    },
+    {
+      "source": "/bca-feedback-nlp",
+      "destination": "/projects/bca-feedback-nlp",
+      "permanent": true
+    }
+  ]
+}

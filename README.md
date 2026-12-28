@@ -1,6 +1,20 @@
-# Gabriella Clairine's Portfolio
+# Portfolio
 
-Welcome to my personal portfolio website repository! This site showcases my projects, interactive dashboards, and data analysis skills.  
+Source of my portfolio website: https://gabriella-clairine.vercel.app
 
-## 🌐 Deployment
-This site is live at: [gabriellaclairine.github.io/Gabriella-Clairine](https://gabriellaclairine.github.io/Gabriella-Clairine/)  
+Built with React, TypeScript, Vite and Motion. Every page is rendered to static HTML at build time, and all text lives in one JSON file with a small local admin for editing it.
+
+## Edit the content
+
+Double-click `Admin Portofolio.cmd` (or run `npm run admin`). Edit, click **Simpan**, check with **Lihat hasil**, then **Terbitkan**.
+
+- All text is in `src/content.json`. Uploaded images go to `public/uploads`.
+- Everything visible is editable: projects, extra pages, home layout, menu, footer, headings, colours, category names, images, CV and Google text. Only the page design itself is code.
+- Uploads that no visible page uses are left out of the published site.
+- Every save keeps the previous version in `content-backups` (last 50), under **Riwayat**.
+- The admin runs only on this computer. It is not part of the published site.
+- Rules checked before saving and building: `admin/content.mjs`. Form fields: `admin/schema.mjs`.
+
+## Build by hand
+
+`npm run build`, then `npx vercel deploy --prod`.

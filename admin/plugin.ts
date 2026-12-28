@@ -1,0 +1,139 @@
+import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import type { IncomingMessage } from 'node:http'
+import path from 'node:path'
+import type { Plugin } from 'vite'
+import { check, visible } from './content.mjs'
+
+const ROOT = path.resolve(import.meta.dirname, '..')
+const CONTENT = path.join(ROOT, 'src/content.json')
+const BACKUPS = path.join(ROOT, 'content-backups')
+const PUBLISHED = path.join(BACKUPS, 'published.json') // what is online now
+const UPLOADS = path.join(ROOT, 'public/uploads')
+const FILES: Record<string, string> = { '/': 'index.html', '/app.mjs': 'app.mjs', '/schema.mjs': 'schema.mjs', '/content.mjs': 'content.mjs', '/style.css': 'style.css' }
+const TYPES: Record<string, string> = { '.html': 'text/html', '.mjs': 'text/javascript', '.css': 'text/css' }
+const KEEP = 50
+
+class Refused extends Error {
+  status: number
+  constructor(status: number, message: string) { super(message); this.status = status }
+}
+
+async function body(req: IncomingMessage, limit: number) {
+  const parts: Buffer[] = []
+  let size = 0
+  for await (const part of req) {
+    size += part.length
+    if (size > limit) throw new Refused(413, 'File terlalu besar')
+    parts.push(part)
+  }
+  return Buffer.concat(parts)
+}
+
+const backups = () => (fs.existsSync(BACKUPS) ? fs.readdirSync(BACKUPS).filter((f) => /^[\d-]+\.json$/.test(f)).sort().reverse() : [])
+
+const revision = () => createHash('sha1').update(fs.readFileSync(CONTENT)).digest('hex')
+const isPublished = () => fs.existsSync(PUBLISHED) && fs.readFileSync(PUBLISHED, 'utf8') === fs.readFileSync(CONTENT, 'utf8')
+
+function save(text: string) {
+  const old = fs.readFileSync(CONTENT, 'utf8')
+  if (old === text) return
+  fs.mkdirSync(BACKUPS, { recursive: true })
+  fs.writeFileSync(path.join(BACKUPS, `${new Date().toISOString().replace(/\D/g, '-').slice(0, 23)}.json`), old)
+  for (const f of backups().slice(KEEP)) fs.unlinkSync(path.join(BACKUPS, f))
+  fs.writeFileSync(CONTENT + '.tmp', text)
+  fs.renameSync(CONTENT + '.tmp', CONTENT)
+}
+
+/** Runs a fixed command and streams its output. */
+const run = (command: string, out: (s: string) => void) => new Promise<boolean>((done) => {
+  const child = spawn(command, { cwd: ROOT, shell: true })
+  child.stdout.on('data', (d) => out(String(d)))
+  child.stderr.on('data', (d) => out(String(d)))
+  child.on('error', (e) => { out(String(e)); done(false) })
+  child.on('close', (code) => done(code === 0))
+})
+
+/** Keeps hidden projects out of the site, and serves the admin page. The admin exists only while the local dev server runs. */
+export default function admin(): Plugin[] {
+  let publishing = false
+  return [
+    {
+      name: 'site-content', enforce: 'pre',
+      transform(code, id) {
+        if (path.normalize(id.split('?')[0]) !== CONTENT) return
+        const content = JSON.parse(code)
+        const errors = check(content)
+        if (errors.length) this.error('content.json: ' + errors.join('; '))
+        return { code: JSON.stringify(visible(content)), map: null }
+      },
+    },
+    {
+      name: 'site-admin', apply: 'serve',
+      configureServer(server) {
+        server.middlewares.use('/admin', async (req, res, next) => {
+          const url = new URL(req.url ?? '/', 'http://localhost')
+          const json = (status: number, data: unknown) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(data)) }
+          try {
+            // Only this computer, and only pages served from this same address, may use the admin.
+            if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? '')) throw new Refused(403, 'Admin hanya bisa dibuka di komputer ini')
+            if (!/^(::1|(::ffff:)?127\.0\.0\.1)$/.test(req.socket.remoteAddress ?? '')) throw new Refused(403, 'Admin hanya bisa dibuka di komputer ini')
+            const route = `${req.method} ${url.pathname}`
+            if (req.method !== 'GET' && (req.headers.origin !== `http://${req.headers.host}` || req.headers['x-admin'] !== '1')) throw new Refused(403, 'Permintaan ditolak')
+
+            if (req.method === 'GET' && FILES[url.pathname]) {
+              const file = FILES[url.pathname]
+              res.writeHead(200, { 'content-type': `${TYPES[path.extname(file)]}; charset=utf-8`, 'cache-control': 'no-store', 'x-frame-options': 'DENY' })
+              return void res.end(fs.readFileSync(path.join(import.meta.dirname, file)))
+            }
+            if (route === 'GET /api/content') return json(200, { content: JSON.parse(fs.readFileSync(CONTENT, 'utf8')), revision: revision(), published: isPublished() })
+            if (route === 'GET /api/backups') return json(200, backups())
+            if (route === 'GET /api/backup') {
+              const name = url.searchParams.get('name') ?? ''
+              if (!backups().includes(name)) throw new Refused(404, 'Cadangan tidak ditemukan')
+              return json(200, JSON.parse(fs.readFileSync(path.join(BACKUPS, name), 'utf8')))
+            }
+            if (route === 'PUT /api/content') {
+              // A tab that was opened before the last change must not overwrite it.
+              if (url.searchParams.get('revision') !== revision()) throw new Refused(409, 'Isi web sudah berubah sejak halaman ini dibuka, mungkin dari tab lain. Salin editanmu yang penting, lalu muat ulang halaman ini')
+              const content = JSON.parse(String(await body(req, 2_000_000)))
+              const errors = check(content)
+              if (errors.length) return json(422, { errors })
+              save(JSON.stringify(content, null, 2) + '\n')
+              return json(200, { revision: revision(), published: isPublished() })
+            }
+            if (route === 'POST /api/upload') {
+              const data = await body(req, 5_000_000)
+              const ascii = (a: number, b: number) => data.subarray(a, b).toString('latin1')
+              const ext = ascii(0, 5) === '%PDF-' ? 'pdf' : ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP' ? 'webp' : ''
+              if (!ext) throw new Refused(415, 'File tidak bisa dibaca. Pakai gambar atau PDF')
+              const base = (url.searchParams.get('name') ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'file'
+              const name = `${base}-${Date.now().toString(36)}.${ext}`
+              fs.mkdirSync(UPLOADS, { recursive: true })
+              fs.writeFileSync(path.join(UPLOADS, name), data)
+              return json(200, { path: `/uploads/${name}` })
+            }
+            if (route === 'POST /api/publish') {
+              if (publishing) throw new Refused(409, 'Web sedang diterbitkan, tunggu sampai selesai')
+              publishing = true
+              try {
+                res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+                const out = (s: string) => { res.write(s) }
+                const text = fs.readFileSync(CONTENT, 'utf8')
+                const ok = await run('npm run build', out) && await run('npx --yes vercel deploy --prod --yes', out)
+                if (ok) { fs.mkdirSync(BACKUPS, { recursive: true }); fs.writeFileSync(PUBLISHED, text) }
+                res.end(ok ? '\nPUBLISH_OK' : '\nPUBLISH_FAILED')
+              } finally { publishing = false }
+              return
+            }
+            next()
+          } catch (e) {
+            if (res.headersSent) return void res.end('\nPUBLISH_FAILED')
+            json(e instanceof Refused ? e.status : 500, { errors: [e instanceof Error ? e.message : String(e)] })
+          }
+        })
+      },
+    },
+  ]
+}
