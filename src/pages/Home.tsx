@@ -95,7 +95,7 @@ export default function Home() {
         <p className="lead">{HOME.lead}</p>
         <p className="acts">
           <Link className="btn" to="/projects">{HOME.projectsLabel}</Link>
-          {SITE.cv && <a className="btn ghost" href={SITE.cv} target="_blank" rel="noreferrer">{SITE.cvLabel}</a>}
+          {SITE.cv && <a className="btn ghost" href={SITE.cv} download={`CV - ${SITE.name}.pdf`}>{SITE.cvLabel}</a>}
           {ICONS.flatMap(([host, name, icon]) => SITE.links.filter((l) => l.href.includes(host)).slice(0, 1).map((l) => <a key={host} className="icon" href={l.href} aria-label={`${name} profile`} target="_blank" rel="noreferrer">{icon}</a>))}
         </p>
         <Intro />

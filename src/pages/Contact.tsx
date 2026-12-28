@@ -11,7 +11,7 @@ export default function Contact() {
       </div></section>
       <section className="sec tight"><div className="wrap narrow"><Reveal>
         <a className="big-mail" href={`mailto:${SITE.email}`}>{SITE.email}</a>
-        <p className="links">{SITE.cv && <a className="btn" href={SITE.cv} target="_blank" rel="noreferrer">{SITE.cvLabel}</a>}{SITE.links.map((l) => <a key={l.href} className="btn ghost" href={l.href}>{l.label}</a>)}</p>
+        <p className="links">{SITE.cv && <a className="btn" href={SITE.cv} download={`CV - ${SITE.name}.pdf`}>{SITE.cvLabel}</a>}{SITE.links.map((l) => <a key={l.href} className="btn ghost" href={l.href}>{l.label}</a>)}</p>
       </Reveal></div></section>
     </>
   )

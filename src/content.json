@@ -19,9 +19,9 @@
       }
     ],
     "emailLabel": "Email me",
-    "cv": "",
+    "cv": "/uploads/gabriella-clairine-cv.pdf",
     "cvLabel": "Download CV",
-    "cvChecked": false,
+    "cvChecked": true,
     "tagline": "Data science, Jakarta. Open to full-time roles, on site or remote.",
     "footNote": "Set in Host Grotesk (SIL OFL). Built with React and Motion.",
     "jobTitle": "Data Science Student and Data Scientist Intern",
