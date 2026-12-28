@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { MENU, META, SITE } from '../data'
+import Logo from './Logo'
 
 const a = SITE.accent
 const THEME = `:root{--accent:${a}}`
@@ -25,7 +26,7 @@ export default function Layout() {
       <a className="skip" href="#main">Skip to content</a>
       <header className="top">
         <div className="bar">
-          <Link className="brand" to="/"><span className="mark" aria-hidden="true">{SITE.mark}</span><span className="brand-name">{SITE.name}</span></Link>
+          <Link className="brand" to="/"><Logo /><span className="brand-name">{SITE.name}</span></Link>
           <button className="menu-btn" type="button" aria-expanded={open} aria-controls="site-nav" onClick={() => setOpen((v) => !v)}>Menu</button>
           <nav id="site-nav" className={`nav${open ? ' open' : ''}`} aria-label="Main">
             {MENU.map(([label, to]) => !to.startsWith('/') ? <a key={to} href={to}>{label}</a> : (

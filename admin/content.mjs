@@ -63,7 +63,7 @@ export function check(content) {
   if (site.cv && !site.cvLabel) add('Kontak', 'teks tombol CV masih kosong')
   if (!/^#[0-9a-f]{6}$/i.test(site.accent)) add('Tampilan', 'warna tidak valid')
   else if (contrast(site.accent, '#ffffff') < 4.5) add('Tampilan', 'warna utama terlalu terang, tulisan putih di tombol jadi susah dibaca. Pilih yang lebih gelap')
-  image('Tampilan', site.icon); image('Tampilan', site.shareImage)
+  image('Tampilan', site.logo); image('Tampilan', site.icon); image('Tampilan', site.shareImage)
   for (const [k, l] of Object.entries(content.lines)) { if (!l.short) add('Tampilan', `nama kategori (${k}) masih kosong`); color(`Kategori ${l.short}`, l.color) }
   if (!content.menu.length) add('Menu', 'minimal satu menu')
   for (const [label, to] of content.menu) { if (!label) add('Menu', 'ada menu tanpa teks'); link(`Menu "${label}"`, to) }

@@ -20,7 +20,7 @@ type RawProject = {
 export type Project = RawProject & { href: string }
 type Content = {
   site: {
-    name: string; mark: string; base: string; email: string; emailLabel: string; links: Action[]; cv: string; cvLabel: string
+    name: string; logo: string; base: string; email: string; emailLabel: string; links: Action[]; cv: string; cvLabel: string
     tagline: string; footNote: string; jobTitle: string; school: string; accent: string; icon: string; shareImage: string
   }
   menu: Pair[]

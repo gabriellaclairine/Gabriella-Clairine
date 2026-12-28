@@ -38,8 +38,9 @@ p { margin: 0 0 1rem; }
 .top { position: sticky; top: 0; z-index: 20; background: rgba(247,248,248,.86); backdrop-filter: blur(14px); }
 .bar { width: min(100% - 2.5rem, 78rem); margin-inline: auto; display: flex; align-items: center; min-height: 4.5rem; }
 .brand { display: inline-flex; align-items: center; gap: .65rem; margin-right: auto; font-weight: 600; font-size: 1.1rem; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; }
-.mark { display: grid; place-items: center; min-width: 2.3rem; height: 2.3rem; padding: 0 .4rem; border-radius: 11px; background: var(--ink); color: #fff; font-size: .9rem; transition: transform .3s var(--out); }
-.brand:hover { color: var(--ink); } .brand:hover .mark { transform: rotate(-10deg); }
+.logo { height: 2.5rem; width: auto; max-width: 9rem; object-fit: contain; overflow: visible; }
+.logo-g, .logo-c { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .3s var(--out); }
+.brand:hover { color: var(--ink); } .brand:hover .logo-g { transform: rotate(-6deg) translateX(-3px); } .brand:hover .logo-c { transform: rotate(8deg) translateX(3px); }
 .nav { display: flex; align-items: center; gap: .15rem; }
 .nav a:not(.btn) { text-decoration: none; padding: .5rem .8rem; border-radius: 10px; font-weight: 450; transition: background .15s; }
 .nav a:not(.btn):hover { color: var(--ink); background: var(--soft); }
