@@ -206,3 +206,6 @@ main { padding-bottom: clamp(4rem, 8vw, 7rem); }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem 1.25rem; } .tiles b { font-size: 2.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* local drafts only */
+.draft-note { display: inline-block; margin: 0 0 1rem; padding: .4rem .8rem; border-radius: 10px; background: var(--sun, #ffd24a); font-weight: 500; }

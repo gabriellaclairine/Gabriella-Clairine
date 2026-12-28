@@ -4,14 +4,15 @@ import Reveal from '../components/Reveal'
 import CaseNav from '../components/CaseNav'
 import { Actions, Blocks } from '../components/Blocks'
 import { Picture } from '../components/Cards'
-import { LABELS, panelColor, PROJECTS, PROJECTS_PAGE } from '../data'
+import { LABELS, panelColor, CASE_PROJECTS, PROJECTS_PAGE } from '../data'
 
 export default function Case({ slug }: { slug: string }) {
-  const p = PROJECTS.find((x) => x.case?.slug === slug)!
+  const p = CASE_PROJECTS.find((x) => x.case?.slug === slug)!
   const c = p.case!
   return (
     <>
       <section className="mast"><div className="wrap narrow">
+        {p.hidden && <p className="draft-note">Draf. Hanya terlihat di laptop ini.</p>}
         <p className="crumbs"><Link to="/projects">{PROJECTS_PAGE.title}</Link> / {c.title}</p>
         <h1><Title text={c.title} /></h1>
         <p className="lead">{c.lead}</p>

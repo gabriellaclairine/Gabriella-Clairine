@@ -1,6 +1,6 @@
 // Rules for content.json, shared by the admin page (before saving), the admin server and the build.
 export const PAGES = ['/', '/projects', '/research', '/experience', '/about', '/contact']
-export const ART = ['sign', 'bca', 'news', 'rag', 'dash']
+export const ART = ['sign', 'bca', 'news', 'rag', 'dash', 'goat']
 export const HOME_PARTS = ['map', 'featured', 'record', 'path', 'cta']
 const RESERVED = ['projects', 'research', 'experience', 'about', 'contact', 'assets', 'uploads', 'fonts', 'admin', 'work', 'dashboard', 'sign-language', 'bca-feedback-nlp']
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/

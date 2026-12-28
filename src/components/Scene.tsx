@@ -109,8 +109,40 @@ function Dash({ t }: { t: number }) {
   </>
 }
 
+function Goat({ t }: { t: number }) {
+  const now = t % 8, out = 1 - span(now, 7.3, 8)
+  // Two bleats, then the sound is sorted: first the group, then the cause.
+  const voice = clamp(Math.sin(clamp(now / 1.2) * Math.PI) + Math.sin(clamp((now - 1.4) / 1.2) * Math.PI))
+  const group = span(now, 2.6, 3.2) * out, cause = span(now, 4, 4.6) * out
+  const wool = '#fff8ea', flap = voice * 9
+  return <>
+    <g transform={`rotate(${(-4 * voice).toFixed(2)} 150 250)`}>
+      <path d="M124 92C112 58 88 40 62 40" fill="none" stroke={INK} strokeWidth="17" strokeLinecap="round" />
+      <path d="M176 92C188 58 212 40 238 40" fill="none" stroke={INK} strokeWidth="17" strokeLinecap="round" />
+      <ellipse cx="66" cy="136" rx="42" ry="18" fill="#ff9b7a" transform={`rotate(${(16 - flap).toFixed(1)} 100 128)`} />
+      <ellipse cx="234" cy="136" rx="42" ry="18" fill="#ff9b7a" transform={`rotate(${(-16 + flap).toFixed(1)} 200 128)`} />
+      <path d={`M132 ${(246 + voice * 12).toFixed(1)}L150 ${(292 + voice * 12).toFixed(1)}L168 ${(246 + voice * 12).toFixed(1)}Z`} fill={INK} stroke={INK} strokeWidth="8" strokeLinejoin="round" />
+      <rect x="112" y={(196 + voice * 14).toFixed(1)} width="76" height="58" rx="28" fill={wool} />
+      <path d="M92 118C92 88 118 76 150 76S208 88 208 118C208 156 196 190 190 212C186 230 170 236 150 236S114 230 110 212C104 190 92 156 92 118Z" fill={wool} />
+      <ellipse cx="150" cy="231" rx="21" ry={(2.5 + voice * 15).toFixed(1)} fill="#c8412a" />
+      <path d="M139 204L150 214L161 204" fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+      {[122, 178].map((x) => <g key={x}><circle cx={x} cy="138" r="13" fill="#ffd24a" /><rect x={x - 8} y="134.500" width="16" height="7" rx="3.5" fill={INK} /></g>)}
+    </g>
+    {Array.from({ length: 9 }, (_, i) => {
+      const h = 10 + (voice * 0.85 + 0.15 * group) * 96 * Math.abs(Math.sin(i * 1.7 + t * 7 * voice + 0.6))
+      return <rect key={i} x={288 + i * 12} y={(150 - h / 2).toFixed(1)} width="8" height={h.toFixed(1)} rx="4" fill={INK} />
+    })}
+    {['Normal', 'Heat', 'Stress'].map((label, i) => <g key={label} transform={`translate(410 ${40 + i * 58})`}>
+      <rect width="156" height="48" rx="15" fill={W} opacity={i === 2 ? 1 : (1 - 0.5 * group).toFixed(2)} />
+      {i === 2 && <rect width="156" height="48" rx="15" fill={INK} opacity={group.toFixed(2)} />}
+      <text x="20" y="32" fontSize="21" fontWeight="600" fill={i === 2 && group > 0.5 ? W : INK}>{label}</text>
+    </g>)}
+    {Array.from({ length: 5 }, (_, i) => <rect key={i} x={410 + i * 32} y={mix(214, 232, group).toFixed(1)} width="28" height="40" rx="10" fill={i === 3 && cause > 0.5 ? '#ff5a36' : W} opacity={group.toFixed(2)} />)}
+  </>
+}
+
 const SCENES: Record<string, { draw: (p: { t: number }) => ReactNode; rest: number }> = {
-  sign: { draw: Sign, rest: 0.5 }, bca: { draw: Bca, rest: 4.4 }, news: { draw: News, rest: 6.6 }, rag: { draw: Rag, rest: 6.6 }, dash: { draw: Dash, rest: 1 },
+  sign: { draw: Sign, rest: 0.5 }, bca: { draw: Bca, rest: 4.4 }, news: { draw: News, rest: 6.6 }, rag: { draw: Rag, rest: 6.6 }, dash: { draw: Dash, rest: 1 }, goat: { draw: Goat, rest: 5.4 },
 }
 
 /** Runs only while it is on screen. Without motion or JS it shows one finished frame. */

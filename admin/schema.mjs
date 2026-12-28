@@ -37,7 +37,7 @@ export const PROJECT = [
   { key: 'image', label: 'Gambar kartu', type: 'image', help: 'Paling pas berukuran 16:9. Dikecilkan otomatis.', when: (p) => p.featured },
   { key: 'color', label: 'Warna panel', type: 'color', reset: '#ffd24a', help: 'Latar panel besar dan halaman studi kasusnya.', when: (p) => p.featured },
   { key: 'art', label: 'Animasi bawaan', type: 'select', help: 'Dipakai kalau tidak ada gambar.', when: (p) => p.featured && !p.image,
-    options: { '': 'Tidak ada', sign: 'Tangan dan kamera', bca: 'Klasifikasi feedback', news: 'Ringkasan berita', rag: 'Tanya jawab', dash: 'Dashboard' } },
+    options: { '': 'Tidak ada', sign: 'Tangan dan kamera', bca: 'Klasifikasi feedback', news: 'Ringkasan berita', rag: 'Tanya jawab', dash: 'Dashboard', goat: 'Suara kambing' } },
 ]
 
 export const CASE = [

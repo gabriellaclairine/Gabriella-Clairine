@@ -121,6 +121,87 @@
       "color": "#8fc4ff"
     },
     {
+      "title": "Goat sound classification",
+      "blurb": "Goat bleats sorted into stress, heat or normal. PKM-KC 2025 grant project.",
+      "line": "ml",
+      "tags": [
+        "CNN",
+        "Audio"
+      ],
+      "label": "Case study",
+      "link": "",
+      "mapTitle": "Goat sounds",
+      "hidden": false,
+      "featured": true,
+      "metric": [
+        "4,147",
+        "audio clips"
+      ],
+      "art": "goat",
+      "image": "",
+      "color": "#cfe96b",
+      "case": {
+        "slug": "mbelys",
+        "aliases": [],
+        "title": "Mbelys: goat sound classification",
+        "lead": "A model that listens to a goat and sorts the sound into stress, heat or normal activity. I built it for Mbelys, a goat monitoring platform that received a PKM-KC 2025 student grant.",
+        "tags": [
+          "Python",
+          "TensorFlow",
+          "Librosa",
+          "CNN",
+          "MFCC"
+        ],
+        "actions": [],
+        "tiles": [
+          [
+            "4,147",
+            "audio clips"
+          ],
+          [
+            "8",
+            "original sound labels"
+          ],
+          [
+            "3",
+            "groups in step one"
+          ],
+          [
+            "5",
+            "causes of stress in step two"
+          ]
+        ],
+        "note": "The clips come from VOCAPRA, a public dataset of labeled goat sounds. They were not recorded by our team.",
+        "steps": [
+          [
+            "Sound clip",
+            "Each clip is about two seconds long and labeled with what was happening to the goat."
+          ],
+          [
+            "Sound to numbers",
+            "Librosa turns the clip into MFCCs: 40 values that describe the sound at each moment."
+          ],
+          [
+            "First model",
+            "A CNN decides whether the sound means stress, heat or normal activity."
+          ],
+          [
+            "Second model",
+            "If the answer is stress, another CNN picks the cause: injury or death, isolation, separation of mother and kid, birth, or unknown visitors."
+          ]
+        ],
+        "stepsNote": "Simplified overview of the model, not a screenshot.",
+        "decisions": [
+          "My part was the sound model, from exploring the data and extracting features to training and testing.",
+          "I grouped the eight original labels into three, because stress, heat and normal are easier for a farmer to act on.",
+          "The cause of stress is a separate second step, so that model only has to learn from stress sounds."
+        ],
+        "sections": [],
+        "seoTitle": "Mbelys: Goat Sound Classification | Gabriella Clairine",
+        "seoDescription": "PKM-KC 2025 grant project: a two-step CNN that sorts goat sounds into stress, heat or normal activity, then finds the cause of stress."
+      }
+    },
+    {
       "title": "Customer feedback NLP at BCA",
       "blurb": "Daily bank feedback sorted and reported automatically.",
       "line": "nlp",

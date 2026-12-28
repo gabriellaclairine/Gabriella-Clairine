@@ -58,16 +58,19 @@ const run = (command: string, out: (s: string) => void) => new Promise<boolean>(
 
 /** Keeps hidden projects out of the site, and serves the admin page. The admin exists only while the local dev server runs. */
 export default function admin(): Plugin[] {
-  let publishing = false
+  let publishing = false, local = false
   return [
     {
       name: 'site-content', enforce: 'pre',
+      configResolved(config) { local = config.command === 'serve' },
       transform(code, id) {
         if (path.normalize(id.split('?')[0]) !== CONTENT) return
         const content = JSON.parse(code)
         const errors = check(content)
         if (errors.length) this.error('content.json: ' + errors.join('; '))
-        return { code: JSON.stringify(visible(content)), map: null }
+        // On this computer a draft case study can be opened at its own address. A build never contains drafts.
+        const drafts = local ? content.projects.filter((p: { hidden: boolean; case?: object }) => p.hidden && p.case) : []
+        return { code: JSON.stringify({ ...visible(content), drafts }), map: null }
       },
     },
     {

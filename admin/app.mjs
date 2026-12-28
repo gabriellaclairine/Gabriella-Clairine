@@ -194,7 +194,7 @@ async function route(top = true) {
   if (top && undo && s.id !== 'projects') undo = null
   $('nav').replaceChildren(...SECTIONS.map((x) => el('a', { href: '#' + x.id, ...(x === s ? { 'aria-current': 'page' } : {}) }, x.name)))
   const open = s.id === 'projects' && content.projects[i]
-  $('view').href = open && open.case && !open.hidden ? `/projects/${open.case.slug}` : s.page
+  $('view').href = open && open.case ? `/projects/${open.case.slug}` : s.page
   const y = scrollY
   const page = s.id === 'history' ? await history()
     : s.id === 'projects' ? (i === undefined ? projectList() : projectForm(Number(i)))

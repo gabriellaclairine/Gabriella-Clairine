@@ -15,7 +15,7 @@ export type CaseStudy = {
 export type ExtraPage = { slug: string; aliases: string[]; title: string; lead: string; actions: Action[]; sections: Block[]; seoTitle: string; seoDescription: string }
 type RawProject = {
   title: string; blurb: string; line: Line; tags: string[]; label: string; link: string; mapTitle: string
-  featured: boolean; metric: Pair; art: string; image: string; color: string; case?: CaseStudy
+  featured: boolean; metric: Pair; art: string; image: string; color: string; hidden?: boolean; case?: CaseStudy
 }
 export type Project = RawProject & { href: string }
 type Content = {
@@ -25,6 +25,7 @@ type Content = {
   }
   menu: Pair[]
   lines: Record<Line, { short: string; color: string }>
+  drafts?: RawProject[] // always empty in a build, see admin/plugin.ts
   projects: RawProject[] // hidden projects and pages are already removed by admin/plugin.ts
   pages: ExtraPage[]
   home: {
@@ -55,10 +56,13 @@ export const {
 } = content
 
 
-export const PROJECTS: Project[] = content.projects.map((p) => ({ ...p, href: p.case ? `/projects/${p.case.slug}` : p.link }))
+const withHref = (p: RawProject): Project => ({ ...p, href: p.case ? `/projects/${p.case.slug}` : p.link })
+export const PROJECTS: Project[] = content.projects.map(withHref)
 export const FEATURED = PROJECTS.filter((p) => p.featured)
 export const MORE = PROJECTS.filter((p) => !p.featured)
-export const CASES = PROJECTS.flatMap((p) => p.case ?? [])
+/** Pages for case studies. Drafts are only here on the local server and are not listed anywhere. */
+export const CASE_PROJECTS: Project[] = [...PROJECTS, ...(content.drafts ?? []).map(withHref)]
+export const CASES = CASE_PROJECTS.flatMap((p) => p.case ?? [])
 
 /** Previous and next project that has its own page on this site. */
 export function neighbours(href: string): { prev?: Project; next?: Project } {
