@@ -5,6 +5,7 @@ import type { IncomingMessage } from 'node:http'
 import path from 'node:path'
 import type { Plugin } from 'vite'
 import { check, visible } from './content.mjs'
+import { pushToGithub } from './github.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const CONTENT = path.join(ROOT, 'src/content.json')
@@ -123,6 +124,8 @@ export default function admin(): Plugin[] {
                 const text = fs.readFileSync(CONTENT, 'utf8')
                 const ok = await run('npm run build', out) && await run('npx --yes vercel deploy --prod --yes', out)
                 if (ok) { fs.mkdirSync(BACKUPS, { recursive: true }); fs.writeFileSync(PUBLISHED, text) }
+                // The site is already online here, so a GitHub problem is reported but does not count as a failed publish.
+                if (ok) out(await pushToGithub(ROOT, out) ? '\nGITHUB_OK' : '\nGITHUB_FAILED')
                 res.end(ok ? '\nPUBLISH_OK' : '\nPUBLISH_FAILED')
               } finally { publishing = false }
               return

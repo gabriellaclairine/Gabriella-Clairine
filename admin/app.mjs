@@ -241,7 +241,7 @@ let publishing = false
 async function askPublish() {
   if (dirty() && !await save()) return
   $('dialog-title').textContent = 'Terbitkan ke internet?'
-  $('dialog-text').textContent = `Isi yang tersimpan akan tampil untuk semua orang di ${content.site.base.replace('https://', '')}.`
+  $('dialog-text').textContent = `Isi yang tersimpan akan tampil untuk semua orang di ${content.site.base.replace('https://', '')}. Kode di GitHub ikut diperbarui. Draf tidak ikut.`
   $('dialog-details').hidden = true
   $('dialog-go').hidden = false
   $('dialog-close').textContent = 'Batal'
@@ -263,10 +263,11 @@ async function publish() {
   } catch (e) { log += '\n' + e.message }
   const ok = log.trimEnd().endsWith('PUBLISH_OK')
   if (ok) { published = true; changed() }
+  const github = log.includes('GITHUB_OK')
   const login = !ok && /vercel login|not authenticated|token is not valid/i.test(log)
   $('log').textContent = log.replace(/\x1b\[[\d;]*m/g, '')
   $('dialog-title').textContent = ok ? 'Sudah terbit' : 'Gagal terbit'
-  $('dialog-text').replaceChildren(ok ? el('a', { href: content.site.base, target: '_blank' }, 'Buka web') : login ? 'Login Vercel di komputer ini sudah habis. Buka terminal, jalankan "npx vercel login", lalu terbitkan lagi. Editanmu tetap tersimpan.' : 'Penerbitan tidak selesai. Isi editanmu tetap tersimpan. Lihat detail teknis di bawah, lalu coba lagi.')
+  $('dialog-text').replaceChildren(...ok ? [github ? 'Web dan GitHub sudah diperbarui. ' : 'Web sudah diperbarui, tapi GitHub belum. Klik Terbitkan lagi untuk mencoba ulang, atau minta bantuan Claude. ', el('a', { href: content.site.base, target: '_blank' }, 'Buka web')] : [ login ? 'Login Vercel di komputer ini sudah habis. Buka terminal, jalankan "npx vercel login", lalu terbitkan lagi. Editanmu tetap tersimpan.' : 'Penerbitan tidak selesai. Isi editanmu tetap tersimpan. Lihat detail teknis di bawah, lalu coba lagi.'])
   $('dialog-close').textContent = 'Tutup'; $('dialog-close').hidden = false
   publishing = false
 }
