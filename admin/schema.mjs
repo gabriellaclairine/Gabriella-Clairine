@@ -32,11 +32,11 @@ export const PROJECT = [
   { ...link('link', 'Link tujuan'), when: (p) => !p.case },
   text('label', 'Teks tombol', 'Misalnya: GitHub, Try the demo, Case study.'),
   text('mapTitle', 'Nama di label warna', 'Nama pendek untuk kumpulan label di beranda. Kosongkan kalau tidak mau ditampilkan di sana.'),
-  { key: 'featured', label: 'Proyek unggulan', type: 'bool', help: 'Tampil sebagai kartu besar di beranda dan di atas halaman Projects.' },
+  { key: 'featured', label: 'Proyek unggulan', type: 'bool', help: 'Tampil sebagai kartu besar di beranda dan di atas halaman Projects. Kalau dicentang, pilihan animasi, warna, gambar, dan angka muncul di bawah.' },
   { key: 'metric', label: 'Angka di kartu', type: 'pair', cols: ['Angka, misalnya 87%', 'Keterangan'], when: (p) => p.featured },
   { key: 'image', label: 'Gambar kartu', type: 'image', help: 'Paling pas berukuran 16:9. Dikecilkan otomatis.', when: (p) => p.featured },
   { key: 'color', label: 'Warna panel', type: 'color', reset: '#ffd24a', help: 'Latar panel besar dan halaman studi kasusnya.', when: (p) => p.featured },
-  { key: 'art', label: 'Animasi bawaan', type: 'select', help: 'Dipakai kalau tidak ada gambar.', when: (p) => p.featured && !p.image,
+  { key: 'art', label: 'Animasi bawaan', type: 'art', help: 'Dipakai kalau tidak ada gambar.', when: (p) => p.featured && !p.image,
     options: { '': 'Tidak ada', sign: 'Tangan dan kamera', bca: 'Klasifikasi feedback', news: 'Ringkasan berita', rag: 'Tanya jawab', dash: 'Dashboard', goat: 'Suara kambing' } },
 ]
 
@@ -63,6 +63,14 @@ export const newCase = (p) => ({ slug: slugify(p.title), aliases: [], title: p.t
 
 const seo = (key, label) => ({ key, label, type: 'group', fields: [text('title', 'Judul'), area('description', 'Deskripsi')] })
 
+// How the menu on the left is grouped. A new section must be listed here too.
+export const GROUPS = [
+  ['Isi web', ['projects', 'home', 'experience', 'honors', 'skills', 'research', 'about', 'contact']],
+  ['Desain dan menu', ['look', 'menu', 'projectsPage', 'labels', 'pages']],
+  ['Mesin pencari', ['seo', 'profile']],
+  ['Cadangan', ['history']],
+]
+
 // path: where the fields live inside content.json ('' = top level). page: what "Lihat hasil" opens.
 export const SECTIONS = [
   { id: 'projects', name: 'Proyek', page: '/projects' },
@@ -80,7 +88,7 @@ export const SECTIONS = [
     { key: 'recordColumns', label: 'Judul kolom tabel', type: 'pair', cols: ['Kolom 1', 'Kolom 2', 'Kolom 3'] },
     text('pathTitle', 'Judul pengalaman'), text('pathLink', 'Teks link ke pengalaman'), text('honorsTitle', 'Judul penghargaan'), text('ctaTitle', 'Judul ajakan di bawah'),
   ] },
-  { id: 'projectsPage', name: 'Halaman Projects', path: 'projectsPage', page: '/projects', fields: [text('title', 'Judul'), area('lead', 'Pembuka'), text('moreTitle', 'Judul daftar proyek lain'), text('reposLabel', 'Teks tombol di bawah'), link('reposLink', 'Link tombol di bawah', 'Kosongkan untuk menghilangkan tombolnya.')] },
+  { id: 'projectsPage', name: 'Teks halaman Projects', path: 'projectsPage', page: '/projects', fields: [text('title', 'Judul'), area('lead', 'Pembuka'), text('moreTitle', 'Judul daftar proyek lain'), text('reposLabel', 'Teks tombol di bawah'), link('reposLink', 'Link tombol di bawah', 'Kosongkan untuk menghilangkan tombolnya.')] },
   { id: 'experience', name: 'Pengalaman', path: 'experience', page: '/experience', fields: [
     text('title', 'Judul halaman'), area('lead', 'Kalimat pembuka'),
     list('items', 'Posisi', 'posisi', [text('role', 'Posisi'), text('org', 'Tempat'), text('when', 'Waktu', 'Misalnya: Feb 2026 to present'), lines('points', 'Yang dikerjakan'), link('link', 'Link detail (opsional)')], () => ({ when: '', role: '', org: '', points: [''], link: '' }), 'role'),

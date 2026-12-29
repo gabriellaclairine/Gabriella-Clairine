@@ -117,6 +117,8 @@ export default function admin(): Plugin[] {
               res.writeHead(200, { 'content-type': `${TYPES[path.extname(file)]}; charset=utf-8`, 'cache-control': 'no-store', 'x-frame-options': 'DENY' })
               return void res.end(fs.readFileSync(path.join(import.meta.dirname, file)))
             }
+            const art = req.method === 'GET' && /^\/art\/[a-z]+\.webp$/.test(url.pathname) && path.join(import.meta.dirname, url.pathname)
+            if (art && fs.existsSync(art)) { res.writeHead(200, { 'content-type': 'image/webp' }); return void res.end(fs.readFileSync(art)) }
             if (route === 'GET /api/content') return json(200, { content: JSON.parse(fs.readFileSync(CONTENT, 'utf8')), revision: revision() })
             if (route === 'GET /api/status') {
               const [web, github] = await Promise.all([state(webIsCurrent()), state(githubIsCurrent(ROOT))])

@@ -1,5 +1,5 @@
 import { addresses, check, visible } from './content.mjs'
-import { CASE, PROJECT, SECTIONS, newCase, newProject, slugify } from './schema.mjs'
+import { CASE, GROUPS, PROJECT, SECTIONS, newCase, newProject, slugify } from './schema.mjs'
 
 const $ = (id) => document.getElementById(id)
 const main = $('main')
@@ -37,11 +37,82 @@ const redraw = () => route(false)
 
 /* ---------- fields ---------- */
 
-function move(items, i, step) { const [x] = items.splice(i, 1); items.splice(i + step, 0, x); redraw() }
-const tools = (items, i, name, removable = true) => el('span', { className: 'tools' },
-  button('↑', () => move(items, i, -1), { disabled: i === 0, ariaLabel: `Naikkan ${name}`, title: 'Naikkan' }),
-  button('↓', () => move(items, i, 1), { disabled: i === items.length - 1, ariaLabel: `Turunkan ${name}`, title: 'Turunkan' }),
-  removable && button('Hapus', () => remove(items, i, name), { ariaLabel: `Hapus ${name}` }))
+/** Moves an item. With the keyboard, the focus follows it to its new place. */
+let follow = null
+function move(items, from, to, name, keyboard = false) {
+  if (to === from || to < 0 || to >= items.length) return
+  const [x] = items.splice(from, 1); items.splice(to, 0, x)
+  if (keyboard) follow = { items, i: to }
+  $('say').textContent = `${name} sekarang di urutan ${to + 1} dari ${items.length}`
+  redraw()
+}
+/** The grip in front of a row: drag it, or focus it and press the arrow keys. */
+function grip(items, i, name) {
+  const node = el('button', { type: 'button', className: 'grip', title: 'Geser untuk mengubah urutan', ariaLabel: `Pindahkan ${name}, urutan ${i + 1} dari ${items.length}. Tekan panah atas atau bawah`, disabled: items.length < 2,
+    onpointerdown: (e) => { if (e.button === 0) drag(e, node, items, i, name) },
+    onkeydown: (e) => { const step = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (step) { e.preventDefault(); move(items, i, i + step, name, true) } } })
+  if (follow && follow.items === items && follow.i === i) { follow = null; setTimeout(() => { node.focus({ preventScroll: true }); node.scrollIntoView({ block: 'nearest' }) }) }
+  return node
+}
+function drag(start, node, items, from, name) {
+  start.preventDefault()
+  node.focus({ preventScroll: true })
+  const row = node.closest('.row-drag')
+  const all = [...row.parentElement.children].filter((r) => r.classList.contains('row-drag'))
+  // Rows hidden by the search box are skipped. Positions are in page coordinates, so scrolling along the way is fine.
+  const rows = all.map((r, index) => { const b = r.getBoundingClientRect(); return { r, index, top: b.top + scrollY, height: b.height } }).filter((x) => x.height)
+  const at = rows.findIndex((x) => x.r === row), me = rows[at], last = rows.at(-1)
+  const step = (rows[at + 1]?.top ?? me.top + me.height) - me.top
+  let y = start.clientY, to = at, frame
+  const startY = y + scrollY
+  const place = () => {
+    const d = Math.max(rows[0].top - me.top, Math.min(last.top + last.height - me.top - me.height, y + scrollY - startY))
+    row.style.transform = `translateY(${d}px)`
+    to = at
+    rows.forEach((x, k) => {
+      if (k === at) return
+      const mid = x.top + x.height / 2
+      const up = k > at && me.top + me.height + d > mid, down = k < at && me.top + d < mid
+      if (up) to = Math.max(to, k)
+      if (down) to = Math.min(to, k)
+      x.r.style.transform = up ? `translateY(${-step}px)` : down ? `translateY(${step}px)` : ''
+    })
+  }
+  // Holding a row near the top or bottom edge scrolls the page.
+  const tick = () => {
+    const edge = 90, top = document.querySelector('header').getBoundingClientRect().bottom
+    const speed = y < top + edge ? -Math.min(1, (top + edge - y) / edge) : y > innerHeight - edge ? Math.min(1, (y - innerHeight + edge) / edge) : 0
+    if (speed) { scrollBy(0, speed * 14); place() }
+    frame = requestAnimationFrame(tick)
+  }
+  const onMove = (e) => { y = e.clientY; place() }
+  const stop = (drop) => {
+    cancelAnimationFrame(frame)
+    removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onCancel); removeEventListener('keydown', onKey, true)
+    document.body.classList.remove('dragging'); row.classList.remove('held')
+    for (const x of rows) x.r.style.transform = ''
+    if (drop) move(items, from, rows[to].index, name)
+  }
+  const onUp = () => stop(true), onCancel = () => stop(false)
+  const onKey = (e) => { e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') stop(false) }
+  document.body.classList.add('dragging'); row.classList.add('held')
+  addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onCancel); addEventListener('keydown', onKey, true)
+  frame = requestAnimationFrame(tick)
+}
+const trash = (items, i, name) => button('Hapus', () => remove(items, i, name), { ariaLabel: `Hapus ${name}` })
+
+/** One entry of a list. Only its title shows until it is opened, so long lists stay easy to scan and reorder. */
+const opened = new WeakSet()
+function entry(f, items, v, i) {
+  const name = v[f.title] || `${f.item} baru`
+  const inside = el('div', { className: 'item-body', hidden: !opened.has(v) }, f.fields.map((x) => field(x, v)))
+  const toggle = el('button', { type: 'button', className: 'toggle', ariaExpanded: String(!inside.hidden), onclick: () => {
+    inside.hidden = !inside.hidden
+    if (inside.hidden) opened.delete(v); else opened.add(v)
+    toggle.ariaExpanded = String(!inside.hidden)
+  } }, name)
+  return el('div', { className: 'item row-drag' }, el('div', { className: 'item-head' }, grip(items, i, name), toggle, trash(items, i, name)), inside)
+}
 
 function remove(items, i, name) {
   const [item] = items.splice(i, 1)
@@ -61,25 +132,27 @@ function field(f, obj) {
   switch (f.type) {
     case 'text': return wrap(el('input', { ...common, type: 'text', value, oninput: (e) => set(e.target.value.trim()) }))
     case 'link': return wrap(el('input', { ...common, type: 'text', value, list: 'addresses', oninput: (e) => set(e.target.value.trim()) }))
-    case 'color': return wrap(el('div', { className: 'color' }, el('input', { ...common, type: 'color', value, oninput: (e) => set(e.target.value) }), f.reset && value !== f.reset && button('Kembalikan warna awal', () => { obj[f.key] = f.reset; redraw() })))
+    case 'color': return wrap(el('div', { className: 'color' }, el('input', { ...common, type: 'color', value: value || content.lines[obj.line]?.color || f.reset, oninput: (e) => set(e.target.value) }), f.reset && value && value !== f.reset && button('Kembalikan warna awal', () => { obj[f.key] = f.reset; redraw() })))
     case 'pdf': return pdf(f, obj, id, common, help)
-    case 'order': return group(value.map((v, i) => { const name = f.options[v.id]; const cid = id + v.id; return el('div', { className: 'item line' }, el('div', { className: 'field check' }, el('input', { id: cid, type: 'checkbox', checked: v.show, onchange: (e) => { v.show = e.target.checked; changed() } }), el('label', { htmlFor: cid }, name)), tools(value, i, name, false)) }))
+    case 'order': return group(value.map((v, i) => { const name = f.options[v.id]; const cid = id + v.id; return el('div', { className: 'item line row-drag' }, grip(value, i, name), el('div', { className: 'field check' }, el('input', { id: cid, type: 'checkbox', checked: v.show, onchange: (e) => { v.show = e.target.checked; changed() } }), el('label', { htmlFor: cid }, name))) }))
     case 'area': return wrap(el('textarea', { ...common, value, rows: 3, oninput: (e) => set(e.target.value.trim()) }))
     case 'tags': return wrap(el('input', { ...common, type: 'text', value: value.join(', '), oninput: (e) => set(e.target.value.split(',').map((t) => t.trim()).filter(Boolean)) }))
     case 'select': return wrap(el('select', { ...common, onchange: (e) => set(e.target.value) }, Object.entries(typeof f.options === 'function' ? f.options(content) : f.options).map(([v, l]) => el('option', { value: v, selected: v === value }, l))))
+    case 'art': return group(el('div', { className: 'arts' }, Object.entries(f.options).map(([v, l]) => el('label', {},
+      el('input', { type: 'radio', name: id, checked: v === value, onchange: () => set(v) }), v ? el('img', { src: `/admin/art/${v}.webp`, alt: '' }) : el('span', { className: 'none' }), el('span', {}, l)))))
     case 'bool': return el('div', { className: 'field check' }, el('input', { ...common, type: 'checkbox', checked: f.invert ? !value : value, onchange: (e) => { obj[f.key] = f.invert ? !e.target.checked : e.target.checked; redraw() } }), el('label', { htmlFor: id }, f.label), help)
     case 'pair': return group(el('div', { className: 'pair' }, f.cols.map((c, i) => el('input', { type: 'text', value: value[i], placeholder: c, ariaLabel: c, oninput: (e) => { value[i] = e.target.value.trim(); changed() } }))))
     case 'image': return image(f, obj, id, common, help)
     case 'group': return group(f.fields.map((x) => field(x, value)))
     case 'lines': return group(
-      value.map((v, i) => el('div', { className: 'item line' }, el('textarea', { value: v, rows: 2, ariaLabel: `${f.label} ${i + 1}`, oninput: (e) => { value[i] = e.target.value.trim(); changed() } }), tools(value, i, `baris ${i + 1}`))),
+      value.map((v, i) => el('div', { className: 'item line row-drag' }, grip(value, i, v || `baris ${i + 1}`), el('textarea', { value: v, rows: 2, ariaLabel: `${f.label} ${i + 1}`, oninput: (e) => { value[i] = e.target.value.trim(); changed() } }), trash(value, i, `baris ${i + 1}`))),
       button('Tambah baris', () => { value.push(''); redraw() }))
     case 'pairs': return group(
-      value.map((v, i) => el('div', { className: 'item line' }, el('div', { className: 'pair' }, f.cols.map((c, j) => el(j && !f.single ? 'textarea' : 'input', { ...(j && !f.single ? { rows: 2 } : { type: 'text' }), value: v[j], placeholder: c, ariaLabel: `${c} ${i + 1}`, ...(f.single && j ? { list: 'addresses' } : {}), oninput: (e) => { v[j] = e.target.value.trim(); changed() } }))), tools(value, i, v[0] || `baris ${i + 1}`))),
+      value.map((v, i) => el('div', { className: 'item line row-drag' }, grip(value, i, v[0] || `baris ${i + 1}`), el('div', { className: 'pair' }, f.cols.map((c, j) => el(j && !f.single ? 'textarea' : 'input', { ...(j && !f.single ? { rows: 2 } : { type: 'text' }), value: v[j], placeholder: c, ariaLabel: `${c} ${i + 1}`, ...(f.single && j ? { list: 'addresses' } : {}), oninput: (e) => { v[j] = e.target.value.trim(); changed() } }))), trash(value, i, v[0] || `baris ${i + 1}`))),
       button('Tambah baris', () => { value.push(['', '']); redraw() }))
     case 'list': return group(
-      value.map((v, i) => el('div', { className: 'item' }, el('div', { className: 'item-head' }, el('b', {}, v[f.title] || `${f.item} baru`), tools(value, i, v[f.title] || f.item)), f.fields.map((x) => field(x, v)))),
-      button(`Tambah ${f.item}`, () => { value.push(f.empty()); redraw() }))
+      value.map((v, i) => entry(f, value, v, i)),
+      button(`Tambah ${f.item}`, () => { const v = f.empty(); value.push(v); opened.add(v); redraw() }))
   }
 }
 
@@ -144,15 +217,14 @@ function copyProject(p) {
 
 function projectList() {
   const all = content.projects
-  const rows = all.map((p, i) => el('li', { className: p.hidden ? 'draft' : '' },
-    el('a', { href: `#projects/${i}` }, el('b', {}, p.title || 'Proyek baru'), el('span', {}, [content.lines[p.line]?.short, p.hidden && 'Draf', p.featured && 'Unggulan', p.case && 'Studi kasus', p.mapTitle && 'Di peta'].filter(Boolean).join(' · '))),
-    el('span', { className: 'tools' }, button(p.hidden ? 'Tampilkan' : 'Sembunyikan', () => { p.hidden = !p.hidden; redraw() }, { ariaLabel: `${p.hidden ? 'Tampilkan' : 'Sembunyikan'} ${p.title}` }), button('Salin', () => copyProject(p), { ariaLabel: `Salin ${p.title}` })),
-    tools(all, i, p.title || 'proyek baru')))
+  const rows = all.map((p, i) => el('li', { className: 'row-drag' + (p.hidden ? ' draft' : '') }, grip(all, i, p.title || 'proyek baru'),
+    el('a', { href: `#projects/${i}` }, el('b', {}, p.title || 'Proyek baru'), el('span', {}, [content.lines[p.line]?.short, p.hidden && 'Draf', p.featured && 'Unggulan', p.case && 'Studi kasus', p.mapTitle && 'Label di beranda'].filter(Boolean).join(' · '))),
+    el('span', { className: 'tools' }, button(p.hidden ? 'Tampilkan' : 'Sembunyikan', () => { p.hidden = !p.hidden; redraw() }, { ariaLabel: `${p.hidden ? 'Tampilkan' : 'Sembunyikan'} ${p.title}` }), button('Salin', () => copyProject(p), { ariaLabel: `Salin ${p.title}` }), trash(all, i, p.title || 'proyek baru'))))
   const filter = () => rows.forEach((row, i) => { row.hidden = !`${all[i].title} ${all[i].tags.join(' ')} ${all[i].blurb}`.toLowerCase().includes(query.toLowerCase()) })
   filter()
   return [
-    el('div', { className: 'head' }, el('h1', {}, 'Proyek'), button('Tambah proyek', () => { query = ''; all.push(newProject()); location.hash = `projects/${all.length - 1}` }, { className: 'primary' })),
-    el('p', {}, `${visible(content).projects.length} tampil di web, ${all.filter((p) => p.hidden).length} draf. Urutan di sini sama dengan urutan di web.`),
+    el('div', { className: 'head' }, el('h1', {}, 'Proyek'), button('Tambah proyek', () => { query = ''; const at = all.findIndex((p) => !p.featured), i = at < 0 ? all.length : at; all.splice(i, 0, newProject()); location.hash = `projects/${i}` }, { className: 'primary' })),
+    el('p', {}, `${visible(content).projects.length} tampil di web, ${all.filter((p) => p.hidden).length} draf. Geser titik-titik di kiri untuk mengubah urutan. Proyek unggulan selalu tampil lebih dulu di web.`),
     el('input', { type: 'text', value: query, placeholder: 'Cari proyek', ariaLabel: 'Cari proyek', oninput: (e) => { query = e.target.value.trim(); filter() } }),
     el('ul', { className: 'projects' }, rows),
   ]
@@ -168,7 +240,7 @@ function projectForm(i) {
     el('h2', {}, 'Halaman studi kasus'),
     p.case
       ? [CASE.map((f) => field(f, p.case)), button('Hapus halaman studi kasus', () => { const c = p.case; delete p.case; undo = { name: 'Halaman studi kasus', back: () => { p.case = c } }; redraw() })]
-      : [el('p', {}, 'Opsional. Kartu proyek akan membuka halaman ini, bukan link luar.'), button('Buat halaman studi kasus', () => { p.case = newCase(p); redraw() })],
+      : [el('p', {}, 'Boleh dilewati. Ini halaman cerita lengkap untuk satu proyek: masalahnya, langkahnya, dan hasilnya. Kalau dibuat, klik pada proyek membuka halaman ini dulu, bukan link luar.'), button('Buat halaman studi kasus', () => { p.case = newCase(p); redraw() })],
   ]
 }
 
@@ -222,7 +294,7 @@ async function route(top = true) {
   $('addresses').replaceChildren(...addresses(content).map((value) => el('option', { value })))
   const s = SECTIONS.find((x) => x.id === id) ?? SECTIONS[0]
   if (top && undo && s.id !== 'projects') undo = null
-  $('nav').replaceChildren(...SECTIONS.map((x) => el('a', { href: '#' + x.id, ...(x === s ? { 'aria-current': 'page' } : {}) }, x.name)))
+  $('nav').replaceChildren(...GROUPS.flatMap(([name, ids]) => [el('b', {}, name), ...ids.map((g) => SECTIONS.find((x) => x.id === g)).map((x) => el('a', { href: '#' + x.id, ...(x === s ? { 'aria-current': 'page' } : {}) }, x.name))]))
   const open = s.id === 'projects' && content.projects[i]
   $('view').href = open && open.case ? `/projects/${open.case.slug}` : s.page
   const y = scrollY
