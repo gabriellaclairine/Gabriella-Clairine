@@ -324,6 +324,27 @@
       "color": "#7fdba0"
     },
     {
+      "title": "Credit default prediction",
+      "blurb": "Estimates the chance that a loan applicant defaults.",
+      "line": "ml",
+      "tags": [
+        "LightGBM",
+        "MLflow"
+      ],
+      "label": "Try the demo",
+      "link": "https://gabriella-credit-default.streamlit.app",
+      "mapTitle": "Credit default",
+      "hidden": false,
+      "featured": false,
+      "metric": [
+        "",
+        ""
+      ],
+      "art": "",
+      "image": "",
+      "color": ""
+    },
+    {
       "title": "Netflix content dashboard",
       "blurb": "6,200+ titles with filters, maps and trends.",
       "line": "analysis",
@@ -459,27 +480,6 @@
       "label": "GitHub",
       "link": "https://github.com/gabriellaclairine/bayesian-stroke-risk-prediction",
       "mapTitle": "Stroke risk, Bayesian",
-      "hidden": false,
-      "featured": false,
-      "metric": [
-        "",
-        ""
-      ],
-      "art": "",
-      "image": "",
-      "color": ""
-    },
-    {
-      "title": "Credit default prediction",
-      "blurb": "Estimates the chance that a loan applicant defaults.",
-      "line": "ml",
-      "tags": [
-        "LightGBM",
-        "MLflow"
-      ],
-      "label": "Try the demo",
-      "link": "https://gabriella-credit-default.streamlit.app",
-      "mapTitle": "Credit default",
       "hidden": false,
       "featured": false,
       "metric": [
