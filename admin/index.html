@@ -13,7 +13,12 @@
     <span id="status" role="status"></span>
     <a id="view" href="/" target="site">Lihat hasil</a>
     <button id="save" type="button">Simpan</button>
-    <button id="publish" type="button" class="primary">Terbitkan</button>
+    <div id="online" role="group" aria-label="Versi online">
+      <span class="target"><b>Web (Vercel)</b> <span id="web-state" class="state" role="status"></span> <button id="publish-web" type="button">Update web</button></span>
+      <span class="target"><b>GitHub</b> <span id="github-state" class="state" role="status"></span> <button id="publish-github" type="button">Update GitHub</button></span>
+      <button id="recheck" type="button">Cek lagi</button>
+      <button id="publish" type="button" class="primary">Update keduanya</button>
+    </div>
   </header>
   <nav id="nav" aria-label="Bagian"></nav>
   <main id="main" tabindex="-1"><p>Memuat...</p></main>
@@ -22,7 +27,7 @@
     <h2 id="dialog-title"></h2>
     <p id="dialog-text"></p>
     <details id="dialog-details" hidden><summary>Detail teknis</summary><pre id="log"></pre></details>
-    <div class="row"><button id="dialog-close" type="button">Batal</button><button id="dialog-go" type="button" class="primary">Terbitkan sekarang</button></div>
+    <div class="row"><button id="dialog-close" type="button">Batal</button><button id="dialog-go" type="button" class="primary">Update sekarang</button></div>
   </dialog>
   <script type="module" src="/admin/app.mjs"></script>
 </body>

@@ -3,7 +3,7 @@ import { CASE, PROJECT, SECTIONS, newCase, newProject, slugify } from './schema.
 
 const $ = (id) => document.getElementById(id)
 const main = $('main')
-let content, saved, revision, published, undo = null, uid = 0, query = ''
+let content, saved, revision, undo = null, uid = 0, query = ''
 
 /** Builds an element. Text is always set as text, never as HTML. */
 function el(tag, props = {}, ...children) {
@@ -29,8 +29,9 @@ const dirty = () => JSON.stringify(content) !== saved
 function changed() {
   const d = dirty()
   $('save').disabled = !d
-  $('status').textContent = d ? 'Belum disimpan' : published ? 'Sudah terbit' : 'Tersimpan, belum terbit'
+  $('status').textContent = d ? 'Belum disimpan' : 'Tersimpan'
   $('status').className = d ? 'warn' : ''
+  showOnline()
 }
 const redraw = () => route(false)
 
@@ -227,21 +228,28 @@ async function save() {
   if (errors.length) { problems(errors); return false }
   keepOldAddresses()
   const text = JSON.stringify(content)
-  try { ({ revision, published } = await api('content?revision=' + revision, { method: 'PUT', body: text })) }
+  try { ({ revision } = await api('content?revision=' + revision, { method: 'PUT', body: text })) }
   catch (e) { problems(e.errors ?? ['Server admin tidak menjawab. Buka lagi lewat "Admin Portofolio", lalu simpan ulang. Jangan tutup halaman ini dulu.']); return false }
   saved = text
   rememberSlugs()
   document.querySelector('.errors')?.remove()
   changed()
+  checkOnline()
   return true
 }
 
 const dialog = $('dialog')
-let publishing = false
-async function askPublish() {
+let publishing = false, target = 'both'
+const ASK = {
+  web: ['Update web?', (site) => `Isi yang tersimpan akan tampil untuk semua orang di ${site}. GitHub tidak ikut berubah. Draf tidak ikut.`],
+  github: ['Update GitHub?', () => 'Kode dan isi yang tersimpan dikirim ke GitHub dan bisa dilihat semua orang. Web tidak ikut berubah. Draf tidak ikut.'],
+  both: ['Update web dan GitHub?', (site) => `Isi yang tersimpan akan tampil untuk semua orang di ${site}, dan GitHub ikut diperbarui. Draf tidak ikut.`],
+}
+async function askPublish(to) {
   if (dirty() && !await save()) return
-  $('dialog-title').textContent = 'Terbitkan ke internet?'
-  $('dialog-text').textContent = `Isi yang tersimpan akan tampil untuk semua orang di ${content.site.base.replace('https://', '')}. Kode di GitHub ikut diperbarui. Draf tidak ikut.`
+  target = to
+  $('dialog-title').textContent = ASK[to][0]
+  $('dialog-text').textContent = ASK[to][1](content.site.base.replace('https://', ''))
   $('dialog-details').hidden = true
   $('dialog-go').hidden = false
   $('dialog-close').textContent = 'Batal'
@@ -250,11 +258,11 @@ async function askPublish() {
 async function publish() {
   publishing = true
   $('dialog-go').hidden = true; $('dialog-close').hidden = true; $('dialog-details').hidden = false; $('log').textContent = ''
-  $('dialog-title').textContent = 'Menerbitkan...'
-  $('dialog-text').textContent = 'Biasanya satu sampai dua menit. Jangan tutup halaman ini.'
+  $('dialog-title').textContent = 'Sedang update...'
+  $('dialog-text').textContent = target === 'github' ? 'Biasanya kurang dari satu menit. Jangan tutup halaman ini.' : 'Biasanya satu sampai dua menit. Jangan tutup halaman ini.'
   let log = ''
   try {
-    const res = await fetch('/admin/api/publish', { method: 'POST', headers: { 'x-admin': '1' } })
+    const res = await fetch('/admin/api/publish?to=' + target, { method: 'POST', headers: { 'x-admin': '1' } })
     if (!res.ok) log = (await res.json()).errors.join('\n')
     else {
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -262,27 +270,57 @@ async function publish() {
     }
   } catch (e) { log += '\n' + e.message }
   const ok = log.trimEnd().endsWith('PUBLISH_OK')
-  if (ok) { published = true; changed() }
-  const github = log.includes('GITHUB_OK')
+  const half = ok && target === 'both' && !log.includes('GITHUB_OK')
   const login = !ok && /vercel login|not authenticated|token is not valid/i.test(log)
   $('log').textContent = log.replace(/\x1b\[[\d;]*m/g, '')
-  $('dialog-title').textContent = ok ? 'Sudah terbit' : 'Gagal terbit'
-  $('dialog-text').replaceChildren(...ok ? [github ? 'Web dan GitHub sudah diperbarui. ' : 'Web sudah diperbarui, tapi GitHub belum. Klik Terbitkan lagi untuk mencoba ulang, atau minta bantuan Claude. ', el('a', { href: content.site.base, target: '_blank' }, 'Buka web')] : [ login ? 'Login Vercel di komputer ini sudah habis. Buka terminal, jalankan "npx vercel login", lalu terbitkan lagi. Editanmu tetap tersimpan.' : 'Penerbitan tidak selesai. Isi editanmu tetap tersimpan. Lihat detail teknis di bawah, lalu coba lagi.'])
+  $('dialog-title').textContent = half ? 'Web sudah, GitHub belum' : ok ? 'Sudah diperbarui' : 'Gagal update'
+  $('dialog-text').replaceChildren(...!ok
+    ? [login ? 'Login Vercel di komputer ini sudah habis. Buka terminal, jalankan "npx vercel login", lalu coba lagi. Editanmu tetap tersimpan.' : 'Update tidak selesai. Isi editanmu tetap tersimpan. Lihat detail teknis di bawah, lalu coba lagi.']
+    : [half ? 'Web sudah diperbarui. Untuk GitHub, klik Update GitHub, atau minta bantuan Claude. ' : { web: 'Web sudah diperbarui. ', github: 'GitHub sudah diperbarui.', both: 'Web dan GitHub sudah diperbarui. ' }[target],
+      target !== 'github' && el('a', { href: content.site.base, target: '_blank' }, 'Buka web')].filter(Boolean))
   $('dialog-close').textContent = 'Tutup'; $('dialog-close').hidden = false
   publishing = false
+  checkOnline()
+}
+
+/* ---------- is the online version up to date? ---------- */
+
+const STATE = { checking: 'Mengecek...', latest: 'Sudah terbaru', old: 'Perlu update', unknown: 'Tidak bisa dicek' }
+let online = { web: 'checking', github: 'checking' }, checks = 0
+function showOnline() {
+  const d = dirty()
+  for (const key of ['web', 'github']) {
+    const node = $(key + '-state'), text = d ? 'Simpan dulu' : STATE[online[key]]
+    if (node.textContent !== text) node.textContent = text
+    node.className = 'state ' + (d ? '' : online[key])
+    $('publish-' + key).disabled = !d && online[key] === 'latest'
+  }
+  $('publish').disabled = !d && online.web === 'latest' && online.github === 'latest'
+}
+/** Compares the saved version with the live site and GitHub. Only the newest answer counts. */
+async function checkOnline() {
+  const n = ++checks
+  online = { web: 'checking', github: 'checking' }; showOnline()
+  let result
+  try { result = await api('status') } catch { result = { web: 'unknown', github: 'unknown' } }
+  if (n === checks) { online = result; showOnline() }
 }
 dialog.addEventListener('cancel', (e) => { if (publishing) e.preventDefault() })
 $('dialog-close').addEventListener('click', () => dialog.close())
 $('dialog-go').addEventListener('click', publish)
 $('save').addEventListener('click', save)
-$('publish').addEventListener('click', askPublish)
+$('publish').addEventListener('click', () => askPublish('both'))
+$('publish-web').addEventListener('click', () => askPublish('web'))
+$('publish-github').addEventListener('click', () => askPublish('github'))
+$('recheck').addEventListener('click', checkOnline)
 addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); if (!dialog.open) save() } })
 addEventListener('beforeunload', (e) => { if (publishing || dirty()) e.preventDefault() })
 addEventListener('hashchange', () => route())
 
 const start = await api('content')
-content = start.content; revision = start.revision; published = start.published
+content = start.content; revision = start.revision
 saved = JSON.stringify(content)
 rememberSlugs()
 changed()
 route()
+checkOnline()

@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFile
 import { pathToFileURL } from 'node:url'
 import path from 'node:path'
 import { visible } from '../admin/content.mjs'
+import { fingerprint } from '../admin/version.mjs'
 
 const dist = path.resolve('dist')
 const { render, ABOUT, META, REDIRECTS, ROUTES, SITE } = await import(pathToFileURL(path.resolve('dist-server/entry-server.js')).href)
@@ -43,4 +44,5 @@ const used = JSON.stringify(visible(JSON.parse(readFileSync('src/content.json', 
 const uploads = path.join(dist, 'uploads')
 if (existsSync(uploads)) for (const f of readdirSync(uploads)) if (!used.includes(`"/uploads/${f}"`)) unlinkSync(path.join(uploads, f))
 writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${ROUTES.map((r) => `  <url><loc>${SITE.base}${r === '/' ? '/' : r}</loc></url>`).join('\n')}\n</urlset>\n`)
+writeFileSync(path.join(dist, 'version.json'), JSON.stringify({ version: fingerprint(path.resolve('.')) }) + '\n') // lets the admin see whether the site is up to date
 writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE.base}/sitemap.xml\n`)

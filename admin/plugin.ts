@@ -5,12 +5,12 @@ import type { IncomingMessage } from 'node:http'
 import path from 'node:path'
 import type { Plugin } from 'vite'
 import { check, visible } from './content.mjs'
-import { pushToGithub } from './github.mjs'
+import { githubIsCurrent, pushToGithub } from './github.mjs'
+import { fingerprint } from './version.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const CONTENT = path.join(ROOT, 'src/content.json')
 const BACKUPS = path.join(ROOT, 'content-backups')
-const PUBLISHED = path.join(BACKUPS, 'published.json') // what is online now
 const UPLOADS = path.join(ROOT, 'public/uploads')
 const FILES: Record<string, string> = { '/': 'index.html', '/app.mjs': 'app.mjs', '/schema.mjs': 'schema.mjs', '/content.mjs': 'content.mjs', '/style.css': 'style.css' }
 const TYPES: Record<string, string> = { '.html': 'text/html', '.mjs': 'text/javascript', '.css': 'text/css' }
@@ -35,7 +35,16 @@ async function body(req: IncomingMessage, limit: number) {
 const backups = () => (fs.existsSync(BACKUPS) ? fs.readdirSync(BACKUPS).filter((f) => /^[\d-]+\.json$/.test(f)).sort().reverse() : [])
 
 const revision = () => createHash('sha1').update(fs.readFileSync(CONTENT)).digest('hex')
-const isPublished = () => fs.existsSync(PUBLISHED) && fs.readFileSync(PUBLISHED, 'utf8') === fs.readFileSync(CONTENT, 'utf8')
+
+/** Asks the live site which version it has. A site without a version file predates this check, so it counts as old. */
+async function webIsCurrent() {
+  const { base } = (JSON.parse(fs.readFileSync(CONTENT, 'utf8')) as { site: { base: string } }).site
+  const res = await fetch(`${base}/version.json?t=${Date.now()}`, { signal: AbortSignal.timeout(15_000), cache: 'no-store' })
+  if (res.status === 404) return false
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  return (await res.json() as { version?: string }).version === fingerprint(ROOT)
+}
+const state = (check: Promise<boolean>) => check.then((ok) => (ok ? 'latest' : 'old'), () => 'unknown')
 
 function save(text: string) {
   const old = fs.readFileSync(CONTENT, 'utf8')
@@ -91,7 +100,11 @@ export default function admin(): Plugin[] {
               res.writeHead(200, { 'content-type': `${TYPES[path.extname(file)]}; charset=utf-8`, 'cache-control': 'no-store', 'x-frame-options': 'DENY' })
               return void res.end(fs.readFileSync(path.join(import.meta.dirname, file)))
             }
-            if (route === 'GET /api/content') return json(200, { content: JSON.parse(fs.readFileSync(CONTENT, 'utf8')), revision: revision(), published: isPublished() })
+            if (route === 'GET /api/content') return json(200, { content: JSON.parse(fs.readFileSync(CONTENT, 'utf8')), revision: revision() })
+            if (route === 'GET /api/status') {
+              const [web, github] = await Promise.all([state(webIsCurrent()), state(githubIsCurrent(ROOT))])
+              return json(200, { web, github })
+            }
             if (route === 'GET /api/backups') return json(200, backups())
             if (route === 'GET /api/backup') {
               const name = url.searchParams.get('name') ?? ''
@@ -105,7 +118,7 @@ export default function admin(): Plugin[] {
               const errors = check(content)
               if (errors.length) return json(422, { errors })
               save(JSON.stringify(content, null, 2) + '\n')
-              return json(200, { revision: revision(), published: isPublished() })
+              return json(200, { revision: revision() })
             }
             if (route === 'POST /api/upload') {
               const data = await body(req, 5_000_000)
@@ -120,15 +133,19 @@ export default function admin(): Plugin[] {
             }
             if (route === 'POST /api/publish') {
               if (publishing) throw new Refused(409, 'Web sedang diterbitkan, tunggu sampai selesai')
+              const to = url.searchParams.get('to') ?? 'both'
+              if (!['web', 'github', 'both'].includes(to)) throw new Refused(400, 'Tujuan tidak dikenal')
               publishing = true
               try {
                 res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
                 const out = (s: string) => { res.write(s) }
-                const text = fs.readFileSync(CONTENT, 'utf8')
-                const ok = await run('npm run build', out) && await run('npx --yes vercel deploy --prod --yes', out)
-                if (ok) { fs.mkdirSync(BACKUPS, { recursive: true }); fs.writeFileSync(PUBLISHED, text) }
-                // The site is already online here, so a GitHub problem is reported but does not count as a failed publish.
-                if (ok) out(await pushToGithub(ROOT, out) ? '\nGITHUB_OK' : '\nGITHUB_FAILED')
+                let ok = to === 'github' || await run('npm run build', out) && await run('npx --yes vercel deploy --prod --yes', out)
+                if (ok && to !== 'web') {
+                  const pushed = await pushToGithub(ROOT, out)
+                  out(pushed ? '\nGITHUB_OK' : '\nGITHUB_FAILED')
+                  // After a site update the site is already online, so a GitHub problem is reported but does not count as a failed publish.
+                  if (to === 'github') ok = pushed
+                }
                 res.end(ok ? '\nPUBLISH_OK' : '\nPUBLISH_FAILED')
               } finally { publishing = false }
               return

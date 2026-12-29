@@ -6,7 +6,7 @@ Built with React, TypeScript, Vite and Motion. Every page is rendered to static 
 
 ## Edit the content
 
-Double-click `Admin Portofolio.cmd` (or run `npm run admin`). Edit, click **Simpan**, check with **Lihat hasil**, then **Terbitkan**. That publishes the site and updates this repository. Hidden drafts stay local.
+Double-click `Admin Portofolio.cmd` (or run `npm run admin`). Edit, click **Simpan**, check with **Lihat hasil**, then **Update keduanya**. That publishes the site and updates this repository; each also has its own button, and the bar shows whether it is up to date. Hidden drafts stay local.
 
 - All text is in `src/content.json`. Uploaded images go to `public/uploads`.
 - Everything visible is editable: projects, extra pages, home layout, menu, footer, headings, colours, category names, images, CV and Google text. Only the page design itself is code.
