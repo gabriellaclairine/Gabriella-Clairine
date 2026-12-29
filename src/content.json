@@ -304,7 +304,7 @@
     },
     {
       "title": "Indonesian news assistant",
-      "blurb": "Answers questions from 1,000 articles, with sources.",
+      "blurb": "An LLM answers questions from 1,000 articles and cites its sources.",
       "line": "nlp",
       "tags": [
         "RAG",
