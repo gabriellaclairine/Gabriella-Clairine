@@ -127,7 +127,7 @@ function pdf(f, obj, id, common, help) {
 
 /* ---------- pages ---------- */
 
-const undoBar = () => undo && el('p', { className: 'undo', role: 'status' }, `"${undo.name}" dihapus. `, button('Batalkan', () => { undo.back(); undo = null; redraw() }))
+const undoBar = () => undo && el('p', { className: 'undo', role: 'status' }, undo.text ?? `"${undo.name}" dihapus. `, button('Batalkan', () => { undo.back(); undo = null; redraw() }))
 
 /** A copy starts as a draft with its own title and address. */
 function copyProject(p) {
@@ -172,16 +172,45 @@ function projectForm(i) {
   ]
 }
 
+/** Online versions, filled in once the list arrives. */
+function versions(of) {
+  const box = el('div', {}, el('p', {}, of === 'web' ? 'Memuat daftar dari Vercel, sekitar 10 detik...' : 'Memuat daftar dari GitHub...'))
+  const when = (v) => new Date(v.when).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+  const intro = of === 'web'
+    ? 'Tombol Kembalikan memasang lagi versi lama di web. GitHub dan isi admin tidak berubah.'
+    : 'Tombol Kembalikan memasang lagi versi lama di GitHub sebagai perubahan baru, jadi tidak ada yang hilang. Muat ke admin mengisi form dengan isi versi itu supaya bisa diedit atau diterbitkan lagi. Draf tetap ada.'
+  api('versions?of=' + of).then((list) => box.replaceChildren(el('p', {}, intro), el('ul', { className: 'projects' }, list.map((v) => el('li', {},
+    el('span', { className: 'when' }, when(v), v.current && el('b', { className: 'state latest' }, ' Versi online sekarang')),
+    el('a', { className: 'peek', href: v.link, target: '_blank', rel: 'noopener' }, of === 'web' ? 'Lihat' : 'Lihat perubahan'),
+    of === 'github' && button('Muat ke admin', () => loadVersion(v.id), { ariaLabel: `Muat versi ${when(v)} ke admin` }),
+    !v.current && button('Kembalikan', () => askRestore(of, v.id, when(v)), { ariaLabel: `Kembalikan versi ${when(v)}` }))))),
+  (e) => box.replaceChildren(el('p', {}, of === 'web' ? 'Daftar dari Vercel tidak bisa dimuat. Cek internet. Kalau tetap gagal, login Vercel mungkin sudah habis: jalankan "npx vercel login" di terminal.' : `Daftar dari GitHub tidak bisa dimuat. Cek internet. (${e.message})`)))
+  return box
+}
+async function loadVersion(id) {
+  let old
+  try { old = await api('version?id=' + id) } catch (e) { problems([e.message], 'Belum bisa dimuat'); return }
+  const before = content
+  // GitHub never holds drafts, so the ones on this computer are kept.
+  for (const key of ['projects', 'pages']) old[key].push(...structuredClone(before[key].filter((x) => x.hidden && !old[key].some((y) => y.title === x.title))))
+  content = old
+  undo = { text: 'Versi lama sudah dimuat ke admin, tapi belum berlaku sampai kamu simpan. ', back: () => { content = before } }
+  changed(); location.hash = 'projects'
+}
+
 async function history() {
   const names = await api('backups')
   const when = (n) => { const [y, mo, d, h, mi, s] = n.split(/[-.]/); return new Date(Date.UTC(y, mo - 1, d, h, mi, s)).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'medium' }) }
   return [
     el('h1', {}, 'Riwayat'),
+    el('h2', {}, 'Web (Vercel)'), versions('web'),
+    el('h2', {}, 'GitHub'), versions('github'),
+    el('h2', {}, 'Simpanan di laptop'),
     el('p', {}, names.length ? 'Isi web sebelum tiap penyimpanan, sampai 50 versi terakhir. Versi yang dipilih dimuat ke form dulu, baru berlaku setelah disimpan.' : 'Belum ada versi lama. Versi sebelumnya dicatat setiap kali kamu menyimpan.'),
     el('ul', { className: 'projects' }, names.map((n) => el('li', {}, el('span', {}, when(n)), button('Muat versi ini', async () => {
       const before = content
       content = await api('backup?name=' + encodeURIComponent(n))
-      undo = { name: 'Isi sebelum memuat versi lama', back: () => { content = before } }
+      undo = { text: 'Versi lama sudah dimuat ke admin, tapi belum berlaku sampai kamu simpan. ', back: () => { content = before } }
       changed(); location.hash = 'projects'
     })))),
   ]
@@ -206,9 +235,9 @@ async function route(top = true) {
 
 /* ---------- save and publish ---------- */
 
-function problems(errors) {
+function problems(errors, title = 'Belum bisa disimpan') {
   document.querySelector('.errors')?.remove()
-  main.prepend(el('div', { className: 'errors', role: 'alert' }, el('b', {}, 'Belum bisa disimpan'), el('ul', {}, errors.map((e) => el('li', {}, e)))))
+  main.prepend(el('div', { className: 'errors', role: 'alert' }, el('b', {}, title), el('ul', {}, errors.map((e) => el('li', {}, e)))))
   scrollTo(0, 0)
 }
 
@@ -239,7 +268,7 @@ async function save() {
 }
 
 const dialog = $('dialog')
-let publishing = false, target = 'both'
+let publishing = false, target = 'both', restoring = null
 const ASK = {
   web: ['Update web?', (site) => `Isi yang tersimpan akan tampil untuk semua orang di ${site}. GitHub tidak ikut berubah. Draf tidak ikut.`],
   github: ['Update GitHub?', () => 'Kode dan isi yang tersimpan dikirim ke GitHub dan bisa dilihat semua orang. Web tidak ikut berubah. Draf tidak ikut.'],
@@ -247,9 +276,15 @@ const ASK = {
 }
 async function askPublish(to) {
   if (dirty() && !await save()) return
-  target = to
-  $('dialog-title').textContent = ASK[to][0]
-  $('dialog-text').textContent = ASK[to][1](content.site.base.replace('https://', ''))
+  ask(to, null, ASK[to][0], ASK[to][1](content.site.base.replace('https://', '')), 'Update sekarang')
+}
+const askRestore = (to, id, when) => ask(to, id, `Kembalikan ${to === 'web' ? 'web' : 'GitHub'} ke versi ${when}?`,
+  (to === 'web' ? 'Semua orang akan melihat versi lama ini. GitHub tidak ikut berubah.' : 'Isi GitHub kembali seperti versi ini. Web tidak ikut berubah.') + ' Isi admin tetap yang sekarang, jadi kalau nanti kamu klik Update, versi di admin yang terpasang lagi.', 'Kembalikan sekarang')
+function ask(to, id, title, text, go) {
+  target = to; restoring = id
+  $('dialog-title').textContent = title
+  $('dialog-text').textContent = text
+  $('dialog-go').textContent = go
   $('dialog-details').hidden = true
   $('dialog-go').hidden = false
   $('dialog-close').textContent = 'Batal'
@@ -258,11 +293,11 @@ async function askPublish(to) {
 async function publish() {
   publishing = true
   $('dialog-go').hidden = true; $('dialog-close').hidden = true; $('dialog-details').hidden = false; $('log').textContent = ''
-  $('dialog-title').textContent = 'Sedang update...'
+  $('dialog-title').textContent = restoring ? 'Sedang mengembalikan...' : 'Sedang update...'
   $('dialog-text').textContent = target === 'github' ? 'Biasanya kurang dari satu menit. Jangan tutup halaman ini.' : 'Biasanya satu sampai dua menit. Jangan tutup halaman ini.'
   let log = ''
   try {
-    const res = await fetch('/admin/api/publish?to=' + target, { method: 'POST', headers: { 'x-admin': '1' } })
+    const res = await fetch('/admin/api/' + (restoring ? `restore?to=${target}&id=${restoring}` : 'publish?to=' + target), { method: 'POST', headers: { 'x-admin': '1' } })
     if (!res.ok) log = (await res.json()).errors.join('\n')
     else {
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -273,14 +308,16 @@ async function publish() {
   const half = ok && target === 'both' && !log.includes('GITHUB_OK')
   const login = !ok && /vercel login|not authenticated|token is not valid/i.test(log)
   $('log').textContent = log.replace(/\x1b\[[\d;]*m/g, '')
-  $('dialog-title').textContent = half ? 'Web sudah, GitHub belum' : ok ? 'Sudah diperbarui' : 'Gagal update'
+  $('dialog-title').textContent = half ? 'Web sudah, GitHub belum' : ok && restoring ? 'Sudah dikembalikan' : ok ? 'Sudah diperbarui' : restoring ? 'Gagal mengembalikan' : 'Gagal update'
   $('dialog-text').replaceChildren(...!ok
-    ? [login ? 'Login Vercel di komputer ini sudah habis. Buka terminal, jalankan "npx vercel login", lalu coba lagi. Editanmu tetap tersimpan.' : 'Update tidak selesai. Isi editanmu tetap tersimpan. Lihat detail teknis di bawah, lalu coba lagi.']
+    ? [login ? 'Login Vercel di komputer ini sudah habis. Buka terminal, jalankan "npx vercel login", lalu coba lagi. Editanmu tetap tersimpan.' : 'Prosesnya tidak selesai. Isi editanmu tetap tersimpan. Lihat detail teknis di bawah, lalu coba lagi.']
+    : restoring ? [target === 'web' ? 'Web sudah kembali ke versi lama. ' : 'GitHub sudah kembali ke versi lama.', target === 'web' && el('a', { href: content.site.base, target: '_blank' }, 'Buka web')].filter(Boolean)
     : [half ? 'Web sudah diperbarui. Untuk GitHub, klik Update GitHub, atau minta bantuan Claude. ' : { web: 'Web sudah diperbarui. ', github: 'GitHub sudah diperbarui.', both: 'Web dan GitHub sudah diperbarui. ' }[target],
       target !== 'github' && el('a', { href: content.site.base, target: '_blank' }, 'Buka web')].filter(Boolean))
   $('dialog-close').textContent = 'Tutup'; $('dialog-close').hidden = false
   publishing = false
   checkOnline()
+  if (location.hash === '#history') redraw()
 }
 
 /* ---------- is the online version up to date? ---------- */

@@ -1,11 +1,11 @@
-import { spawn } from 'node:child_process'
+import { exec, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import type { IncomingMessage } from 'node:http'
 import path from 'node:path'
 import type { Plugin } from 'vite'
 import { check, visible } from './content.mjs'
-import { githubIsCurrent, pushToGithub } from './github.mjs'
+import { githubContent, githubIsCurrent, githubVersions, pushToGithub, restoreGithub, type Version } from './github.mjs'
 import { fingerprint } from './version.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
@@ -65,6 +65,23 @@ const run = (command: string, out: (s: string) => void) => new Promise<boolean>(
   child.on('close', (code) => done(code === 0))
 })
 
+/** Versions Vercel still keeps, newest first. */
+const webVersions = () => new Promise<Version[]>((done, fail) => {
+  exec('npx --yes vercel ls --prod --format json', { cwd: ROOT, timeout: 45_000, windowsHide: true, maxBuffer: 5_000_000 }, (error, stdout) => {
+    try {
+      if (error) throw error
+      const { deployments } = JSON.parse(stdout.slice(stdout.indexOf('{'))) as { deployments: { url: string; state: string; createdAt: number; current: boolean }[] }
+      done(deployments.filter((d) => d.state === 'READY' && /^[a-z0-9.-]+$/.test(d.url)).map((d) => ({ id: d.url, when: d.createdAt, current: d.current, link: `https://${d.url}` })))
+    } catch (e) { fail(e) }
+  })
+})
+
+/** Builds an old version again as the newest one. Vercel's own rollback reaches back only one version on the free plan and blocks later updates. */
+async function restoreWeb(id: string, out: (s: string) => void) {
+  if (!(await webVersions()).some((v) => v.id === id)) { out('Versi tidak ditemukan di Vercel\n'); return false }
+  return run(`npx --yes vercel redeploy ${id}`, out)
+}
+
 /** Keeps hidden projects out of the site, and serves the admin page. The admin exists only while the local dev server runs. */
 export default function admin(): Plugin[] {
   let publishing = false, local = false
@@ -104,6 +121,24 @@ export default function admin(): Plugin[] {
             if (route === 'GET /api/status') {
               const [web, github] = await Promise.all([state(webIsCurrent()), state(githubIsCurrent(ROOT))])
               return json(200, { web, github })
+            }
+            if (route === 'GET /api/versions') return json(200, await (url.searchParams.get('of') === 'web' ? webVersions() : githubVersions(ROOT)))
+            if (route === 'GET /api/version') {
+              const content = JSON.parse(await githubContent(ROOT, url.searchParams.get('id') ?? ''))
+              if (check(content).length) throw new Refused(422, 'Susunan isi versi ini sudah beda dengan admin sekarang, jadi tidak bisa dimuat. Minta bantuan Claude')
+              return json(200, content)
+            }
+            if (route === 'POST /api/restore') {
+              const to = url.searchParams.get('to'), id = url.searchParams.get('id') ?? ''
+              if (to !== 'web' && to !== 'github') throw new Refused(400, 'Tujuan tidak dikenal')
+              if (publishing) throw new Refused(409, 'Update lain sedang berjalan, tunggu sampai selesai')
+              publishing = true
+              try {
+                res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+                const out = (s: string) => { res.write(s) }
+                res.end(await (to === 'web' ? restoreWeb(id, out) : restoreGithub(ROOT, id, out)) ? '\nPUBLISH_OK' : '\nPUBLISH_FAILED')
+              } finally { publishing = false }
+              return
             }
             if (route === 'GET /api/backups') return json(200, backups())
             if (route === 'GET /api/backup') {

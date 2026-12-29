@@ -20,6 +20,10 @@ const tools = (root, out, env = {}) => {
   return { git, must }
 }
 
+// Two fetches at once get in each other's way, so checks that run together share one.
+let fetching = null
+const fetchMain = (must) => (fetching ??= must(['fetch', '-q', 'origin', 'main']).finally(() => { fetching = null }))
+
 /** Puts exactly what may be public in the index. */
 async function stage(root, must) {
   const content = JSON.stringify(visible(JSON.parse(fs.readFileSync(path.join(root, 'src/content.json'), 'utf8'))), null, 2) + '\n'
@@ -50,8 +54,47 @@ export async function githubIsCurrent(root) {
   try {
     const { must } = tools(root, () => {}, { GIT_INDEX_FILE: path.join(dir, 'index') })
     fs.copyFileSync(path.join(root, '.git/index'), path.join(dir, 'index'))
-    await must(['fetch', '-q', 'origin', 'main'])
+    await fetchMain(must)
     await stage(root, must)
-    return await must(['write-tree']) === await must(['rev-parse', 'FETCH_HEAD^{tree}'])
+    return await must(['write-tree']) === await must(['rev-parse', 'origin/main^{tree}'])
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+}
+
+/** Versions on GitHub, newest first. Commits from before this site (the old HTML one) are left out. */
+export async function githubVersions(root) {
+  const { must } = tools(root, () => {})
+  await fetchMain(must)
+  const first = (await must(['log', 'origin/main', '--diff-filter=A', '--format=%H', '--', 'src/content.json'])).split('\n').at(-1)
+  const all = (await must(['log', 'origin/main', '--first-parent', '--format=%H %ct'])).split('\n').map((l) => l.split(' '))
+  const repo = (await must(['remote', 'get-url', 'origin'])).replace(/\.git$/, '')
+  return all.slice(0, all.findIndex(([id]) => id === first) + 1).map(([id, time], i) => ({ id, when: time * 1000, current: i === 0, link: `${repo}/commit/${id}` }))
+}
+
+async function known(root, id) {
+  const version = (await githubVersions(root)).find((v) => v.id === id)
+  if (!version) throw new Error('Versi tidak ditemukan di GitHub')
+  return version
+}
+
+export async function githubContent(root, id) {
+  const { git, must } = tools(root, () => {})
+  // Only versions that are already public, and no fetch: the list was loaded a moment ago.
+  if (!/^[0-9a-f]{40}$/.test(id) || !(await git(['merge-base', '--is-ancestor', id, 'origin/main'])).ok) throw new Error('Versi tidak ditemukan di GitHub')
+  return must(['show', `${id}:src/content.json`])
+}
+
+/** Adds a new commit with the old files. Nothing is erased, so this can be undone the same way. Files on this computer stay as they are. */
+export async function restoreGithub(root, id, out) {
+  const { git, must } = tools(root, out)
+  try {
+    out('Mengembalikan GitHub...\n')
+    const version = await known(root, id)
+    const head = await must(['rev-parse', 'origin/main'])
+    if (!(await git(['merge-base', '--is-ancestor', 'HEAD', head])).ok) throw new Error('Ada commit di laptop yang belum terkirim. Klik Update GitHub dulu')
+    const commit = await must(['commit-tree', `${id}^{tree}`, '-p', head, '-m', `Restore version from ${new Date(version.when).toISOString().slice(0, 16).replace('T', ' ')} UTC`])
+    await must(['push', '-q', 'origin', `${commit}:main`])
+    await must(['update-ref', 'HEAD', commit])
+    out('GitHub sudah kembali ke versi itu.\n')
+    return true
+  } catch (e) { out(`${e.message}\n`); return false }
 }

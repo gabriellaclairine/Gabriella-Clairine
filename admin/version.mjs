@@ -1,4 +1,4 @@
-// A fingerprint of everything visitors get. The build puts it online as /version.json, so the admin can tell whether the live site is up to date.
+// A fingerprint of everything visitors get. `npm run build` on this computer writes it to version.json, which goes online with the site, so the admin can tell whether the live site is up to date.
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'

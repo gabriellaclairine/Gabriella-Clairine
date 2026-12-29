@@ -1,5 +1,5 @@
 // Renders every route to static HTML so crawlers and ATS parsers see the real content.
-import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import path from 'node:path'
 import { visible } from '../admin/content.mjs'
@@ -44,5 +44,7 @@ const used = JSON.stringify(visible(JSON.parse(readFileSync('src/content.json', 
 const uploads = path.join(dist, 'uploads')
 if (existsSync(uploads)) for (const f of readdirSync(uploads)) if (!used.includes(`"/uploads/${f}"`)) unlinkSync(path.join(uploads, f))
 writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${ROUTES.map((r) => `  <url><loc>${SITE.base}${r === '/' ? '/' : r}</loc></url>`).join('\n')}\n</urlset>\n`)
-writeFileSync(path.join(dist, 'version.json'), JSON.stringify({ version: fingerprint(path.resolve('.')) }) + '\n') // lets the admin see whether the site is up to date
+// Lets the admin see whether the site is up to date. Calculated on this computer only and sent along: Vercel's copy of the files gives another result.
+if (!process.env.VERCEL) writeFileSync('version.json', JSON.stringify({ version: fingerprint(path.resolve('.')) }) + '\n')
+if (existsSync('version.json')) copyFileSync('version.json', path.join(dist, 'version.json'))
 writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE.base}/sitemap.xml\n`)
