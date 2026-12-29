@@ -468,6 +468,27 @@
       "art": "",
       "image": "",
       "color": ""
+    },
+    {
+      "title": "Credit default prediction",
+      "blurb": "Estimates the chance that a loan applicant defaults.",
+      "line": "ml",
+      "tags": [
+        "LightGBM",
+        "MLflow"
+      ],
+      "label": "Try the demo",
+      "link": "https://gabriella-credit-default.streamlit.app",
+      "mapTitle": "Credit default",
+      "hidden": false,
+      "featured": false,
+      "metric": [
+        "",
+        ""
+      ],
+      "art": "",
+      "image": "",
+      "color": ""
     }
   ],
   "home": {
